@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Toma de tiempos</title>
+<meta name="claude:search" content="Cronómetro de ciclos para estudio de tiempos en planta. Se toca Iniciar, se genera un código automático y se miden cinco fases seguidas: llenado, traslado lleno, autobloqueado, traslado vacío y espera, con la hora exacta de inicio de cada una y pausas con motivo que se descuentan del tiempo neto. Guarda cada ciclo con promedios y exportación a CSV. Parecido a una hoja de toma de tiempos o un cronómetro por vueltas.">
+<meta name="theme-color" content="#0a2540">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<style>
+:root{color-scheme:dark;--bg:#0a2540;--bg2:#0f2f52;--line:#1d4570;--ink:#fff;--mut:#a9c3dc;--c0:#b48cff;--c1:#8fd3ff;--c2:#ff5c8a;--c3:#e9eef5;--c4:#ffc94d}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;cursor:pointer;border:0;border-radius:14px;min-height:44px}
+button:focus-visible,input:focus-visible{outline:3px solid var(--c1);outline-offset:2px}
+input{font:inherit;font-size:16px;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg2);color:var(--ink);padding:8px 12px;width:100%}
+.wrap{max-width:860px;margin:0 auto;padding:0 16px}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<style>
+header{padding:20px 0 6px}
+header h1{font-size:clamp(30px,7vw,44px);line-height:1.05;margin:0;font-weight:300}
+header p{margin:6px 0 0;color:var(--mut)}
+#st{font-size:13px;color:var(--mut)}
+</style>
+<header class="wrap">
+<h1>Toma de tiempos</h1>
+<p>Llenado → Traslado lleno → Autobloqueado → Traslado vacío → Espera. <span id="st">Funciona sin Internet · datos guardados en este celular</span></p>
+</header>
+
+<style>
+.timer{margin:14px 0;background:var(--bg2);border:1px solid var(--line);border-radius:22px;padding:20px}
+.code{display:flex;justify-content:space-between;gap:10px;align-items:baseline;flex-wrap:wrap}
+.code b{font-size:20px;letter-spacing:.02em}
+.code span{color:var(--mut);font-size:15px;font-variant-numeric:tabular-nums}
+.phase{font-size:18px;margin-top:14px;font-weight:600}
+.phase small{font-weight:400;color:var(--mut)}
+.big{font-size:clamp(56px,17vw,104px);font-weight:300;line-height:1;font-variant-numeric:tabular-nums;margin:6px 0 16px}
+.phs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-bottom:16px}
+@media(max-width:640px){.phs{grid-template-columns:repeat(2,minmax(0,1fr))}.phs .ph:first-child{grid-column:1/-1}}
+.ph{border-radius:14px;padding:10px;background:var(--bg);border:2px solid transparent;font-variant-numeric:tabular-nums}
+.ph small{display:block;font-size:13px}
+.ph strong{display:block;font-size:20px;color:var(--ink)}
+.ph em{font-style:normal;font-size:13px;color:var(--mut)}
+.ph.on{border-color:currentColor}
+.k0{color:var(--c0)}.k1{color:var(--c1)}.k2{color:var(--c2)}.k3{color:var(--c3)}.k4{color:var(--c4)}
+#go{width:100%;min-height:76px;font-size:22px;font-weight:800;background:var(--c0);color:var(--bg)}
+#go.b1{background:var(--c1)}#go.b2{background:var(--c2);color:#fff}#go.b3{background:var(--c3)}#go.b4{background:var(--c4)}#go.fin{background:#fff}
+.row2{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.row2 input{flex:1 1 200px}
+select{font:inherit;font-size:16px;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg2);color:var(--ink);padding:8px 10px;flex:1 1 140px}
+.pvst{font-size:13px;color:var(--mut);margin-top:6px;min-height:18px}
+.lk{min-height:32px;background:none;color:var(--c1);text-decoration:underline;padding:0 4px;font-size:13px}
+.ghost{background:transparent;color:var(--mut);border:1px solid var(--line);padding:0 16px}
+#go.res{background:#fff}
+.gps{font-size:14px;color:var(--mut);margin:-8px 0 12px;min-height:20px;font-variant-numeric:tabular-nums}
+.gps b{color:var(--c1);font-weight:600}
+.big.pz{color:var(--c4)}
+#pause{color:var(--c4);border-color:var(--c4)}
+.chips{margin-top:10px;padding:12px;border:1px solid var(--c4);border-radius:14px}
+.chips p{margin:0 0 8px;color:var(--c4);font-size:14px}
+#chipb{display:flex;flex-wrap:wrap;gap:8px}
+#chipb button{background:var(--c4);color:var(--bg);font-weight:600;padding:0 14px}
+#chipb button.x{background:transparent;color:var(--mut);border:1px solid var(--line);font-weight:400}
+.pz2{color:var(--c4)}
+#msg{min-height:22px;color:var(--c1);font-size:14px;margin-top:8px}
+</style>
+<section class="wrap">
+<div class="timer">
+<div class="code"><b id="code">Sin ciclo activo</b><span id="clock"></span></div>
+<div class="phase" id="phase">Toca Iniciar para empezar</div>
+<div class="big" id="big">00:00.0</div>
+<div class="gps" id="gps"></div>
+<div class="phs" id="phs"></div>
+<button id="go">▶ Iniciar llenado</button>
+<div class="chips" id="chips" hidden><p>¿Motivo de la pausa?</p><div id="chipb"></div></div>
+<div class="row2 pvr">
+<select id="pv" aria-label="Pivote"><option value="">Pivote —</option></select>
+<select id="cu" aria-label="Cuadrante"><option value="">Cuadrante —</option><option>10</option><option>20</option><option>30</option><option>40</option></select>
+</div>
+<div class="pvst"><span id="pvst"></span> <button class="lk" id="mapb" type="button">Cargar mapa</button><input type="file" id="mapf" accept=".json,application/json,text/plain" hidden></div>
+<div class="row2">
+<input id="eq" placeholder="Equipo / operador (opcional)" autocomplete="off">
+<button class="ghost" id="pause" hidden>⏸ Pausa</button>
+<button class="ghost" id="cancel" hidden>Cancelar ciclo</button>
+</div>
+<div id="msg"></div>
+</div>
+</section>
+
+<style>
+.sum{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:8px 0 16px}
+.sum div{border-top:3px solid currentColor;padding-top:6px}
+.sum small{display:block;font-size:13px;color:var(--mut)}
+.sum strong{font-size:20px;color:var(--ink);font-variant-numeric:tabular-nums}
+@media(max-width:640px){.sum{grid-template-columns:repeat(3,minmax(0,1fr))}}
+h2{font-size:24px;font-weight:600;margin:24px 0 4px}
+.hd{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.tools{display:flex;gap:8px;flex-wrap:wrap}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);font-size:15px;vertical-align:top}
+th{color:var(--mut);font-weight:400;font-size:13px}
+td small{display:block;color:var(--mut);font-size:12px}
+td button{min-height:36px;background:transparent;color:var(--mut);border:1px solid var(--line);padding:0 10px;font-size:13px}
+td button.sure{background:var(--c2);color:#fff;border-color:var(--c2)}
+.pd{font-size:12px;color:var(--c4);white-space:nowrap}
+.bk{font-size:14px;color:var(--mut)}.bk.warn{color:var(--c4)}
+.empty{color:var(--mut);padding:20px 0}
+footer{color:var(--mut);font-size:13px;padding:28px 0 40px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mut)}.stack td:empty{display:none}.stack td small{display:inline;margin-left:6px}}
+</style>
+<section class="wrap">
+<div class="hd"><h2>Registros</h2>
+<div class="tools"><button class="ghost" id="csv">Exportar CSV</button><button class="ghost" id="copy">Copiar</button></div></div>
+<div class="sum" id="sum"></div>
+<table class="stack"><thead><tr id="th"></tr></thead><tbody id="rows"></tbody></table>
+<div class="empty" id="empty">Aún no hay ciclos guardados.</div>
+<p id="bk" class="bk"></p>
+<footer>Versión sin Internet: todo se guarda en este celular. Exporta el CSV de vez en cuando y súbelo con "Importar CSV" en la app de la nube para juntar los datos. No borres los datos del navegador ni desinstales la app sin exportar antes.</footer>
+</section>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const PH=[{f:'llenado',n:'Llenado'},{f:'traslado',n:'Traslado lleno'},{f:'autobloqueado',n:'Autobloqueado'},{f:'traslado_vacio',n:'Traslado vacío'},{f:'espera',n:'Espera'}];
+const NP=PH.length,KEY='tiempos-ciclo-activo';
+let cur=null;
+const pad=(n,l=2)=>String(n).padStart(l,'0');
+function fmt(ms){if(ms==null||isNaN(ms))return'—';const s=ms/1000,m=Math.floor(s/60),h=Math.floor(m/60);const r=(s%60).toFixed(1).padStart(4,'0');return h?`${h}:${pad(m%60)}:${r}`:`${pad(m)}:${r}`}
+function sec(ms){return ms==null||ms===''?'':(ms/1000).toFixed(1)}
+function hhmmss(ts){if(!ts)return'';const d=new Date(ts);return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`}
+function makeCode(d){return 'C-'+String(d.getFullYear()).slice(2)+pad(d.getMonth()+1)+pad(d.getDate())+'-'+pad(d.getHours())+pad(d.getMinutes())+pad(d.getSeconds())}
+function localDate(ts){const d=new Date(ts);return `${pad(d.getDate())}/${pad(d.getMonth()+1)}/${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`}
+function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function msg(t){$('msg').textContent=t||''}
+function saveCur(){try{cur?localStorage.setItem(KEY,JSON.stringify(cur)):localStorage.removeItem(KEY)}catch(e){}}
+try{const c=JSON.parse(localStorage.getItem(KEY)||'null');if(c&&c.v===2&&c.code&&Array.isArray(c.marks)&&c.marks.length)cur=c}catch(e){}
+
+$('phs').innerHTML=PH.map((p,i)=>`<div class="ph k${i}" id="ph${i}"><small>${p.n}</small><strong id="t${i}">—</strong><em id="h${i}"></em></div>`).join('');
+$('sum').innerHTML=PH.map((p,i)=>`<div class="k${i}"><small>Prom. ${p.n.toLowerCase()}</small><strong id="a${i}">—</strong></div>`).join('')+'<div class="k4" style="color:#fff"><small>Prom. ciclo neto · <span id="n">0</span></small><strong id="at">—</strong></div><div class="pz2"><small>Prom. pausas</small><strong id="ap">—</strong></div><div class="k1"><small>Vel. prom. traslado lleno</small><strong id="v1">—</strong></div><div class="k3"><small>Vel. prom. traslado vacío</small><strong id="v3">—</strong></div>';
+$('th').innerHTML='<th>Código</th><th>Fecha</th><th>Equipo</th><th>Pivote</th>'+PH.map(p=>`<th>${p.n}</th>`).join('')+'<th>Fin</th><th>Pausas</th><th>Total neto</th><th></th>';
+
+const MOT=['Comida','Baño','Falla mecánica','Esperando orden','Otro'];
+$('chipb').innerHTML=MOT.map(m=>`<button data-m="${m}">${m}</button>`).join('')+'<button class="x" data-m="">Cancelar</button>';
+function pauseMs(c,i,now){let t=0;for(const p of c.pauses||[])if(p.fase===i)t+=p.fin-p.ini;if(c.paused&&c.paused.fase===i)t+=now-c.paused.ini;return t}
+function netMs(c,i,now){const m=c.marks;if(m[i]==null)return null;return (m[i+1]??now)-m[i]-pauseMs(c,i,now)}
+function paint(){
+  const now=Date.now(),g=$('go'),big=$('big');
+  if(!cur){$('code').textContent='Sin ciclo activo';$('phase').textContent='Toca Iniciar para empezar';big.textContent='00:00.0';big.classList.remove('pz');
+    PH.forEach((p,i)=>{$('t'+i).textContent='—';$('h'+i).textContent='';$('ph'+i).classList.remove('on')});
+    g.className='';g.textContent='▶ Iniciar llenado';$('cancel').hidden=true;$('pause').hidden=true;$('chips').hidden=true;gpsLine();return}
+  const m=cur.marks,i=m.length-1,pz=cur.paused;
+  $('code').textContent=cur.code;
+  const ph=$('phase');ph.innerHTML='';const sm=document.createElement('small');
+  if(pz){ph.append('⏸ Pausa: '+pz.motivo+' ');sm.textContent='desde '+hhmmss(pz.ini)+' · en '+PH[pz.fase].n}
+  else{ph.append('En curso: '+PH[i].n+' ');sm.textContent='desde '+hhmmss(m[i])}
+  ph.append(sm);
+  big.textContent=pz?fmt(now-pz.ini):fmt(netMs(cur,i,now));big.classList.toggle('pz',!!pz);
+  PH.forEach((p,j)=>{$('t'+j).textContent=m[j]==null?'—':fmt(netMs(cur,j,now));const pm=m[j]==null?0:pauseMs(cur,j,now);
+    $('h'+j).textContent=(m[j]?hhmmss(m[j]):'')+(pm?' · ⏸ '+fmt(pm):'');$('ph'+j).classList.toggle('on',j===i)});
+  if(pz){g.className='res';g.textContent='▶ Reanudar '+PH[pz.fase].n}
+  else if(i<NP-1){g.className='b'+(i+1);g.textContent='→ '+PH[i+1].n}else{g.className='fin';g.textContent='■ Finalizar y guardar'}
+  $('cancel').hidden=false;$('pause').hidden=!!pz||!$('chips').hidden;gpsLine();
+}
+const GP=[1,3];
+let PIV=null;
+const UP0=[Math.sin(8.31*Math.PI/180),Math.cos(8.31*Math.PI/180)];
+function locate(la,lo){if(!PIV.length)return null;let best=null;for(const p of PIV){const dN=(la-p[1])*110574,dE=(lo-p[2])*111320*Math.cos(p[1]*Math.PI/180),d=Math.hypot(dE,dN);if(!best||d<best.d)best={p,d,dE,dN}}
+  if(!best)return null;const up=best.p[3]?UP0:[0,1],rt=[up[1],-up[0]],x=best.dE*rt[0]+best.dN*rt[1],y=best.dE*up[0]+best.dN*up[1];
+  return {n:best.p[0],q:y>=0?(x<0?40:10):(x>=0?20:30),d:Math.round(best.d),dentro:best.d<=600}}
+const MK='tiempos-mapa';
+function cleanMap(m){const a=m&&Array.isArray(m.pivotes)?m.pivotes:Array.isArray(m)?m:null;if(!a)return null;
+  const out=a.filter(x=>Array.isArray(x)&&Number.isInteger(+x[0])&&Number.isFinite(+x[1])&&Number.isFinite(+x[2])&&Math.abs(x[1])<=90&&Math.abs(x[2])<=180).map(x=>[+x[0],+x[1],+x[2],x[3]?1:0]);return out.length?out:null}
+if(!PIV){try{PIV=cleanMap(JSON.parse(localStorage.getItem(MK)||'null'))}catch(e){PIV=null}}
+PIV=PIV||[];
+function fillPivOpts(){const ns=PIV.length?PIV.map(p=>p[0]).sort((a,b)=>a-b):Array.from({length:150},(_,i)=>i+1);
+  $('pv').innerHTML='<option value="">Pivote —</option>'+ns.map(n=>`<option value="${n}">Pivote ${n}</option>`).join('');
+  $('mapb').textContent=PIV.length?'Cambiar mapa':'Cargar mapa'}
+fillPivOpts();
+$('mapb').addEventListener('click',()=>$('mapf').click());
+$('mapf').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{const m=cleanMap(JSON.parse(await f.text()));if(!m){msg('El archivo no es un mapa de pivotes válido.');return}
+    try{localStorage.setItem(MK,JSON.stringify({pivotes:m}))}catch(x){}
+    PIV=m;fillPivOpts();showPiv();msg(`✓ Mapa cargado: ${m.length} pivotes. Queda guardado solo en este celular.`)}
+  catch(x){msg('No se pudo leer el archivo del mapa.')}});
+let prePiv=null;
+function showPiv(){
+  const v=cur?cur.piv:prePiv;$('pv').value=v&&v.n?String(v.n):'';$('cu').value=v&&v.q?String(v.q):'';
+  const el=$('pvst');
+  if(v&&v.src==='manual'){el.textContent='Pivote elegido a mano';return}
+  if(!PIV.length){el.textContent='Sin mapa: elige el pivote a mano o carga el mapa.';return}
+  if(gps.last){const l=locate(gps.last.la,gps.last.lo);
+    if(l&&l.dentro)el.textContent=`GPS: estás en pivote ${l.n} · cuadrante ${l.q} (a ${l.d} m del centro)`+(v&&v.src==='gps'?'':'');
+    else el.textContent=l?`GPS: fuera de pivote (el más cercano es el ${l.n}, a ${l.d} m)`:'';return}
+  el.textContent=cur&&cur.marks.length===1?'El pivote se detecta solo con el GPS durante el llenado':'';
+}
+function autoPiv(la,lo,acc){
+  if(!cur||acc>50||(cur.piv&&cur.piv.src==='manual'))return;
+  const l=locate(la,lo);if(l&&l.dentro){if(!cur.piv||cur.piv.n!==l.n||cur.piv.q!==l.q){cur.piv={n:l.n,q:l.q,src:'gps'};gps.dirty=true}}
+}
+function pickPiv(){const n=+$('pv').value||null,q=+$('cu').value||null;const v=n||q?{n,q,src:'manual'}:null;
+  if(cur){cur.piv=v;saveCur()}else prePiv=v;showPiv()}
+$('pv').addEventListener('change',pickPiv);$('cu').addEventListener('change',pickPiv);
+const gps={watch:null,last:null,err:'',dirty:false};let wake=null;
+function hav(a,b){const R=6371000,r=Math.PI/180,dla=(b[0]-a[0])*r,dlo=(b[1]-a[1])*r;const x=Math.sin(dla/2)**2+Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.sin(dlo/2)**2;return 2*R*Math.asin(Math.sqrt(x))}
+function gpsStart(){
+  if(gps.watch!=null)return;
+  if(!navigator.geolocation){gps.err='GPS no disponible en este navegador';return}
+  try{gps.watch=navigator.geolocation.watchPosition(onPos,e=>{let top=true;try{top=window.top===window}catch(x){top=false}gps.err=e&&e.code===1?(top?'GPS sin permiso (actívalo para medir distancia)':'GPS: solo funciona en la app instalada'):'GPS sin señal';},{enableHighAccuracy:true,maximumAge:0,timeout:30000})}
+  catch(e){gps.err='GPS no disponible aquí'}
+}
+function gpsStop(){if(gps.watch!=null){try{navigator.geolocation.clearWatch(gps.watch)}catch(e){}gps.watch=null}gps.last=null}
+function onPos(p){
+  const c=p.coords;gps.err='';gps.last={la:c.latitude,lo:c.longitude,t:Date.now(),a:c.accuracy};
+  if(!cur)return;const i=cur.marks.length-1;
+  if(i===0)autoPiv(c.latitude,c.longitude,c.accuracy);
+  if(!GP.includes(i)||c.accuracy>40)return;
+  cur.gps=cur.gps||{};const arr=cur.gps[i]=cur.gps[i]||[];
+  const pt=[+c.latitude.toFixed(6),+c.longitude.toFixed(6),Date.now(),Math.round(c.accuracy),cur.paused?1:0,c.speed==null||isNaN(c.speed)?null:+c.speed.toFixed(2)];
+  const lp=arr[arr.length-1];
+  if(lp&&hav(lp,pt)<5&&pt[2]-lp[2]<15000)return;
+  arr.push(pt);gps.dirty=true;
+}
+setInterval(()=>{if(gps.dirty&&cur){gps.dirty=false;saveCur()}},10000);
+async function wakeOn(){try{if('wakeLock' in navigator&&!wake){wake=await navigator.wakeLock.request('screen');wake.addEventListener('release',()=>{wake=null})}}catch(e){}}
+function wakeOff(){try{wake&&wake.release()}catch(e){}wake=null}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&cur){wakeOn();gpsStart()}});
+function gpsStats(arr,netMsPhase){
+  if(!arr||arr.length<2)return null;
+  let d=0,vmax=0,stop=0;
+  let a=arr[0],skip=0;
+  for(let k=1;k<arr.length;k++){const b=arr[k],dt=(b[2]-a[2])/1000;if(dt<=0)continue;const m=hav(a,b),v=m/dt*3.6;
+    if(v>80){if(++skip>=3){a=b;skip=0}continue}skip=0;d+=m;const sv=b[5]!=null?b[5]*3.6:(dt>=1?v:0);if(sv<=80&&sv>vmax)vmax=sv;if(v<1&&!b[4]&&!a[4])stop+=dt*1000;a=b}
+  const km=d/1000,h=netMsPhase/3600000;
+  return {km:+km.toFixed(3),vel:h>0?+(km/h).toFixed(1):null,vmax:+vmax.toFixed(1),stop:Math.round(stop),pts:arr.length};
+}
+function gpsLine(){
+  if(document.activeElement!==$('pv')&&document.activeElement!==$('cu'))showPiv();
+  const el=$('gps');if(!cur){el.textContent='';return}
+  const i=cur.marks.length-1;
+  if(gps.err){el.textContent=gps.err;return}
+  if(!gps.last){el.textContent='GPS buscando señal…';return}
+  const acc='±'+Math.round(gps.last.a)+' m';
+  if(GP.includes(i)){const st=gpsStats((cur.gps||{})[i],netMs(cur,i,Date.now()));
+    el.innerHTML='';const b=document.createElement('b');b.textContent=st?`${st.km.toFixed(2)} km · ${st.vel??'—'} km/h`:'midiendo recorrido…';el.append('GPS ',b,' · '+acc)}
+  else el.textContent='GPS listo '+acc+' · mide en los traslados';
+}
+let pendPause=null;
+$('pause').addEventListener('click',()=>{if(!cur||cur.paused)return;pendPause=Date.now();$('chips').hidden=false;paint()});
+$('chipb').addEventListener('click',e=>{
+  const b=e.target.closest('button[data-m]');if(!b)return;
+  $('chips').hidden=true;
+  if(b.dataset.m&&cur&&!cur.paused&&pendPause){cur.paused={ini:pendPause,motivo:b.dataset.m,fase:cur.marks.length-1};saveCur();msg('Pausa iniciada a las '+hhmmss(pendPause))}
+  pendPause=null;paint();
+});
+function clock(){$('clock').textContent=hhmmss(Date.now())}
+
+function buildRec(c,end){
+  const m=[...c.marks,end],ps=c.pauses||[],pt=ps.reduce((a,p)=>a+p.fin-p.ini,0);
+  const r={codigo:c.code,equipo:$('eq').value.trim().slice(0,80),inicio:m[0],fin:end,total_ms:end-m[0],total_s:+((end-m[0])/1000).toFixed(1),
+    pausa_ms:pt,pausa_s:+(pt/1000).toFixed(1),neto_ms:end-m[0]-pt,neto_s:+((end-m[0]-pt)/1000).toFixed(1),
+    hora_inicio:hhmmss(m[0]),hora_fin:hhmmss(end),marcas:m,
+    pausas:ps.map(p=>({fase:PH[p.fase].n,motivo:p.motivo,ini:hhmmss(p.ini),fin:hhmmss(p.fin),s:+((p.fin-p.ini)/1000).toFixed(1)}))};
+  GP.forEach(i=>{const f=PH[i].f,st=gpsStats((c.gps||{})[i],netMs(c,i,end));
+    if(st){r[f+'_km']=st.km;r[f+'_vel_kmh']=st.vel;r[f+'_vel_max_kmh']=st.vmax;r[f+'_detenido_ms']=st.stop;r[f+'_detenido_s']=+(st.stop/1000).toFixed(1);
+      const pts=c.gps[i],rt=[];for(const q of pts){const l=rt[rt.length-1];if(!l||hav(l,q)>=15)rt.push([q[0],q[1]])}r['ruta_'+f]=rt.map(q=>q[0]+','+q[1]).join(';')}});
+  if(c.pfl){r.fin_llenado_lat=c.pfl[0];r.fin_llenado_lon=c.pfl[1]}
+  if(c.pdesc){r.descarga_lat=c.pdesc[0];r.descarga_lon=c.pdesc[1]}
+  if(c.piv&&(c.piv.n||c.piv.q)){r.pivote=c.piv.n||null;r.cuadrante=c.piv.q||null;r.pivote_origen=c.piv.src}
+  r.motivos_pausa=r.pausas.map(p=>`${p.motivo} ${p.ini}-${p.fin} (${p.fase})`).join('; ');
+  PH.forEach((p,i)=>{const br=m[i+1]-m[i],pz=pauseMs(c,i,end),d=br-pz;r[p.f+'_ms']=d;r[p.f+'_s']=+(d/1000).toFixed(1);r[p.f+'_pausa_ms']=pz;r[p.f+'_pausa_s']=+(pz/1000).toFixed(1);r['h_'+p.f]=hhmmss(m[i])});
+  return r;
+}
+$('go').addEventListener('click',()=>{
+  const now=Date.now();
+  $('chips').hidden=true;pendPause=null;
+  if(cur&&cur.paused){cur.pauses=[...(cur.pauses||[]),{...cur.paused,fin:now}];msg('Pausa de '+fmt(now-cur.paused.ini)+' ('+cur.paused.motivo+') registrada.');cur.paused=null;saveCur();paint();return}
+  if(!cur){cur={v:2,code:makeCode(new Date(now)),marks:[now],pauses:[],piv:prePiv};prePiv=null;msg('');gpsStart();wakeOn();if(gps.last)autoPiv(gps.last.la,gps.last.lo,gps.last.a)}
+  else if(cur.marks.length<NP){cur.marks.push(now);
+    const fresh=gps.last&&now-gps.last.t<60000&&gps.last.a<=50;
+    if(cur.marks.length===2&&fresh){cur.pfl=[+gps.last.la.toFixed(6),+gps.last.lo.toFixed(6)];autoPiv(gps.last.la,gps.last.lo,gps.last.a)}
+    if(cur.marks.length===3&&fresh)cur.pdesc=[+gps.last.la.toFixed(6),+gps.last.lo.toFixed(6)];
+    const i=cur.marks.length-1;if(GP.includes(i)&&gps.last&&now-gps.last.t<10000&&gps.last.a<=40){cur.gps=cur.gps||{};cur.gps[i]=[[+gps.last.la.toFixed(6),+gps.last.lo.toFixed(6),now,Math.round(gps.last.a),0]]}}
+  else{const rec=buildRec(cur,now);if(store.add(rec)){cur=null;saveCur();gpsStop();wakeOff()}paint();render();return}
+  saveCur();paint();
+});
+let cancelArm=null;
+$('cancel').addEventListener('click',()=>{
+  const b=$('cancel');
+  if(!cancelArm){b.textContent='¿Seguro? Toca otra vez';cancelArm=setTimeout(()=>{cancelArm=null;b.textContent='Cancelar ciclo'},3000);return}
+  clearTimeout(cancelArm);cancelArm=null;b.textContent='Cancelar ciclo';msg('Ciclo '+cur.code+' cancelado (no se guardó).');cur=null;saveCur();gpsStop();wakeOff();paint();
+});
+
+function avg2(a,f){const v=a.map(f).filter(x=>x!=null&&!isNaN(x));return v.length?v.reduce((s,x)=>s+ +x,0)/v.length:null}
+function render(){
+  const all=store.all();
+  $('empty').hidden=all.length>0;$('n').textContent=all.length;
+  $('rows').innerHTML=all.map(r=>`<tr><td><b>${esc(r.codigo)}</b>${r._p?' <span class="pd">⏳ pendiente</span>':''}</td><td>${esc(localDate(r.inicio))}</td><td>${esc(r.equipo||'')}</td><td>${r.pivote!=null&&r.pivote!==''?esc('P'+r.pivote+(r.cuadrante?' · C'+r.cuadrante:'')):''}<small>${esc(r.pivote_origen==='gps'?'GPS':r.pivote_origen==='manual'?'manual':'')}</small></td>`+
+    PH.map(p=>`<td>${fmt(r[p.f+'_ms'])}<small>${esc(r['h_'+p.f]||'')}${r[p.f+'_pausa_ms']?' · ⏸ '+fmt(r[p.f+'_pausa_ms']):''}${r[p.f+'_km']!=null?` · ${(+r[p.f+'_km']).toFixed(2)} km · ${r[p.f+'_vel_kmh']??'—'} km/h`:''}</small></td>`).join('')+
+    `<td>${esc(r.hora_fin||hhmmss(r.fin))}</td><td>${r.pausa_ms?`<span class="pz2">${fmt(r.pausa_ms)}</span><small>${esc((r.pausas||[]).map(p=>p.motivo).join(', ')||r.motivos_pausa||'')}</small>`:'—'}</td><td><b>${fmt(r.neto_ms??r.total_ms)}</b>${r.pausa_ms?`<small>con pausas ${fmt(r.total_ms)}</small>`:''}</td><td><button data-del="${esc(r.codigo)}">Borrar</button></td></tr>`).join('');
+  const avg=k=>{const v=all.filter(r=>r[k]!=null&&r[k]!=='');return v.length?v.reduce((a,r)=>a+(+r[k]||0),0)/v.length:null};
+  PH.forEach((p,i)=>$('a'+i).textContent=fmt(avg(p.f+'_ms')));$('at').textContent=fmt(avg2(all,r=>r.neto_ms??r.total_ms));$('ap').textContent=fmt(avg2(all,r=>r.pausa_ms||0));
+  for(const [id,f] of [['v1','traslado'],['v3','traslado_vacio']]){const v=avg2(all,r=>r[f+'_vel_kmh']);$(id).textContent=v==null?'—':v.toFixed(1)+' km/h'}
+  store.after&&store.after();
+}
+$('rows').addEventListener('click',e=>{
+  const b=e.target.closest('button[data-del]');if(!b)return;
+  if(!b.classList.contains('sure')){b.classList.add('sure');b.textContent='¿Borrar?';setTimeout(()=>{if(b.isConnected){b.classList.remove('sure');b.textContent='Borrar'}},3000);return}
+  store.del(b.dataset.del);
+});
+
+function toCSV(){
+  const h=['codigo','fecha','equipo','pivote','cuadrante','pivote_origen',...PH.flatMap(p=>[p.f+'_hora_inicio',p.f+'_s',p.f+'_pausa_s']),'hora_fin','pausa_total_s','motivos_pausa','total_neto_s','total_s',...['traslado','traslado_vacio'].flatMap(f=>[f+'_km',f+'_vel_prom_kmh',f+'_vel_max_kmh',f+'_detenido_s']),'fin_llenado_lat','fin_llenado_lon','descarga_lat','descarga_lon','inicio_ms','fin_ms'];
+  const q=v=>{v=String(v??'');return /[",;\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+  return [h.join(','),...[...store.all()].sort((x,y)=>x.inicio-y.inicio).map(r=>[r.codigo,localDate(r.inicio),r.equipo,r.pivote??'',r.cuadrante??'',r.pivote_origen??'',...PH.flatMap(p=>[r['h_'+p.f]||'',sec(r[p.f+'_ms']),sec(r[p.f+'_pausa_ms']??0)]),r.hora_fin||hhmmss(r.fin),sec(r.pausa_ms??0),r.motivos_pausa||'',sec(r.neto_ms??r.total_ms),sec(r.total_ms),...['traslado','traslado_vacio'].flatMap(f=>[r[f+'_km']??'',r[f+'_vel_kmh']??'',r[f+'_vel_max_kmh']??'',r[f+'_detenido_s']??'']),r.fin_llenado_lat??'',r.fin_llenado_lon??'',r.descarga_lat??'',r.descarga_lon??'',r.inicio,r.fin].map(q).join(','))].join('\n');
+}
+$('copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(toCSV());msg('Tabla copiada: pégala en Excel.')}catch(e){msg('No se pudo copiar.')}});
+function csvName(){const d=new Date();return `tiempos_${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}_${pad(d.getHours())}${pad(d.getMinutes())}.csv`}
+
+
+const RK='tiempos-registros',BK='tiempos-ultimo-export';
+let recs=[];
+try{const r=JSON.parse(localStorage.getItem(RK)||'[]');if(Array.isArray(r))recs=r.filter(x=>x&&x.codigo)}catch(e){}
+function saveRecs(){try{localStorage.setItem(RK,JSON.stringify(recs));return true}catch(e){msg('⚠ No se pudo guardar en el celular (memoria llena). Exporta el CSV ahora.');return false}}
+const store={
+  all:()=>[...recs].sort((x,y)=>y.inicio-x.inicio),
+  add(rec){const prev=recs;recs=[rec,...recs.filter(x=>x.codigo!==rec.codigo)];if(saveRecs()){msg('✓ '+rec.codigo+' guardado en el celular');return true}recs=prev;return false},
+  del(id){recs=recs.filter(r=>r.codigo!==id);saveRecs();render();msg('Registro '+id+' borrado.')},
+  after(){let last=0;try{last=+localStorage.getItem(BK)||0}catch(e){}
+    const nuevos=recs.filter(r=>r.fin>last).length,el=$('bk');el.className='bk'+(nuevos?' warn':'');
+    el.textContent=nuevos?`⚠ ${nuevos} ciclo(s) sin exportar${last?' desde el '+localDate(last):''}. Exporta el CSV para tener respaldo.`:(last?'✓ Todo exportado ('+localDate(last)+')':'')}
+};
+function markExported(){try{localStorage.setItem(BK,String(Date.now()))}catch(e){}store.after()}
+$('csv').addEventListener('click',async()=>{
+  if(!recs.length){msg('No hay ciclos para exportar.');return}
+  const name=csvName(),blob=new Blob(['﻿'+toCSV()],{type:'text/csv'});
+  try{const f=new File([blob],name,{type:'text/csv'});
+    if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:name});markExported();msg('CSV compartido.');return}
+  }catch(e){if(e&&e.name==='AbortError'){msg('Exportación cancelada.');return}}
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),5000);markExported();msg('CSV descargado: '+name);
+});
+
+
+if(cur){gpsStart();wakeOn()}
+paint();clock();setInterval(()=>{paint();clock()},100);render();
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+}
+</script>
+</body>
+</html>

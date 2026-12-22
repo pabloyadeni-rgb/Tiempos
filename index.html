@@ -27,15 +27,46 @@ input{font:inherit;font-size:16px;min-height:44px;border-radius:12px;border:1px 
 <body>
 
 <style>
-header{padding:20px 0 6px}
-header h1{font-size:clamp(30px,7vw,44px);line-height:1.05;margin:0;font-weight:300}
-header p{margin:6px 0 0;color:var(--mut)}
-#st{font-size:13px;color:var(--mut)}
+.top{padding:16px 16px 0}
+.brand{display:flex;gap:12px;align-items:center}
+.brand h1{font-size:21px;font-weight:600;margin:0;line-height:1.15}
+.logo{width:40px;height:40px;flex:none;border-radius:50%;border:5px solid var(--c1);position:relative}
+.logo::after{content:"";position:absolute;left:50%;top:5px;width:4px;height:11px;margin-left:-2px;border-radius:2px;background:var(--c2)}
+#st{display:block;font-size:13px;color:var(--mut)}
 </style>
-<header class="wrap">
-<h1>Toma de tiempos</h1>
-<p>Llenado → Traslado lleno → Autobloqueado → Traslado vacío → Espera. <span id="st">Funciona sin Internet · datos guardados en este celular</span></p>
+<header class="wrap top">
+<div class="brand"><span class="logo" aria-hidden="true"></span><div><h1>Toma de tiempos</h1><span id="st">Funciona sin Internet · datos guardados en este celular</span></div></div>
 </header>
+
+<style>
+.hero{padding:22px 0 6px}
+.ht{font-size:clamp(30px,8vw,44px);font-weight:300;margin:0;line-height:1.05}
+.hs{color:var(--mut);margin:8px 0 18px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px;padding-bottom:34px}
+.card{position:relative;display:flex;flex-direction:column;gap:10px;text-decoration:none;color:var(--ink);background:var(--bg2);border:1px solid var(--line);border-radius:20px;padding:18px;min-height:168px;font:inherit;text-align:left;cursor:pointer}
+.card:hover,.card:focus-visible{border-color:var(--cc,var(--c1));outline:none}
+.card h3{margin:0;font-size:20px;font-weight:600;display:flex;align-items:center;gap:10px;padding-right:70px}
+.dot{width:12px;height:12px;border-radius:50%;background:var(--cc);flex:none}
+.chips2{display:flex;flex-wrap:wrap;gap:5px}
+.chips2 span{font-size:12px;padding:3px 9px;border-radius:999px;background:var(--bg);color:var(--mut)}
+.chips2 span.g{color:var(--c1)}
+.cst{display:flex;gap:18px;margin-top:auto;font-variant-numeric:tabular-nums}
+.cst small{display:block;font-size:12px;color:var(--mut)}
+.cst b{font-size:18px;font-weight:600}
+.live{position:absolute;top:16px;right:16px;font-size:12px;font-weight:600;background:var(--c2);color:#fff;border-radius:999px;padding:3px 10px}
+.card.add{border:2px dashed var(--line);align-items:center;justify-content:center;color:var(--c1);font-size:18px;font-weight:600;background:transparent}
+.card.add span{font-size:34px;line-height:1;font-weight:300}
+.tbar{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;margin-top:14px}
+.tbar h2{flex:1 1 180px;margin:0;font-size:clamp(24px,6vw,32px);font-weight:600;line-height:1.1}
+.back{background:transparent;color:var(--c1);padding:0 6px 0 0;font-weight:600}
+.tb2{display:flex;gap:8px}
+.flow{color:var(--mut);font-size:14px;margin:6px 0 0}
+</style>
+<section class="wrap" id="vh">
+<div class="hero"><h2 class="ht">Tus procesos</h2><p class="hs">Toca un proceso para abrir su cronómetro, o crea uno nuevo.</p></div>
+<div class="cards" id="cards"></div>
+</section>
+<div id="vt" hidden>
 
 <style>
 .timer{margin:14px 0;background:var(--bg2);border:1px solid var(--line);border-radius:22px;padding:20px}
@@ -76,7 +107,8 @@ select{font:inherit;font-size:16px;min-height:44px;border-radius:12px;border:1px
 #msg{min-height:22px;color:var(--c1);font-size:14px;margin-top:8px}
 </style>
 <section class="wrap">
-<div class="pbar"><select id="proc" aria-label="Proceso"></select><button class="ghost" id="pnew">+ Nuevo</button><button class="ghost" id="pedit">Editar</button><button class="ghost" id="pdup">Duplicar</button></div>
+<div class="tbar"><button class="back" id="back">← Procesos</button><h2 id="pname"></h2><div class="tb2"><button class="ghost" id="pedit">Editar</button><button class="ghost" id="pdup">Duplicar</button></div></div>
+<p class="flow" id="flow"></p>
 <div class="timer">
 <div class="code"><b id="code">Sin ciclo activo</b><span id="clock"></span></div>
 <div class="phase" id="phase">Toca Iniciar para empezar</div>
@@ -145,6 +177,10 @@ footer{color:var(--mut);font-size:13px;padding:28px 0 40px}
 <table class="stack"><thead><tr id="th"></tr></thead><tbody id="rows"></tbody></table>
 <div class="empty" id="empty">Aún no hay ciclos guardados.</div>
 <p id="bk" class="bk"></p>
+
+<footer>Versión sin Internet: todo se guarda en este celular. Exporta el CSV de vez en cuando y súbelo con "Importar CSV" en la app de la nube para juntar los datos. No borres los datos del navegador ni desinstales la app sin exportar antes.</footer>
+</section>
+</div>
 <div class="mv" id="mv" hidden><div class="mvb" role="dialog" aria-modal="true" aria-labelledby="mvt">
 <div class="mvh"><h3 id="mvt">Recorrido</h3><button class="ghost" id="mvx">Cerrar</button></div>
 <div id="mvsvg"></div>
@@ -162,8 +198,6 @@ footer{color:var(--mut);font-size:13px;padding:28px 0 40px}
 <div class="row2"><button class="save" id="pesave">Guardar proceso</button><button class="ghost" id="pedel">Eliminar proceso</button></div>
 <p class="fh" id="pemsg"></p>
 </div></div>
-<footer>Versión sin Internet: todo se guarda en este celular. Exporta el CSV de vez en cuando y súbelo con "Importar CSV" en la app de la nube para juntar los datos. No borres los datos del navegador ni desinstales la app sin exportar antes.</footer>
-</section>
 
 <script>
 {
@@ -187,12 +221,27 @@ function msg(t){$('msg').textContent=t||''}
 function saveCur(){try{cur?localStorage.setItem(KEY,JSON.stringify(cur)):localStorage.removeItem(KEY)}catch(e){}}
 try{const c=JSON.parse(localStorage.getItem(KEY)||'null');if(c&&c.v===2&&c.code&&Array.isArray(c.marks)&&c.marks.length)cur=c}catch(e){}
 
-function fillProcSel(){$('proc').innerHTML=PROCS.map(p=>`<option value="${esc(p.id)}">${esc(p.nombre)}</option>`).join('');$('proc').value=PROC.id}
+let ready=false;
+function fillProcSel(){renderHome()}
+const CC=['var(--c1)','var(--c2)','var(--c4)','var(--c0)','var(--c3)'];
+function renderHome(){if(!ready)return;const all=store.all();
+  $('cards').innerHTML=PROCS.map((p,i)=>{const rs=all.filter(r=>(r.proceso||'carros')===p.id),av=avg2(rs,r=>r.neto_ms??r.total_ms),last=rs.length?Math.max(...rs.map(r=>+r.inicio||0)):0;
+    return `<a class="card" href="#p-${esc(p.id)}" style="--cc:${CC[i%5]}">${cur&&cur.proc===p.id?'<span class="live">● En curso</span>':''}<h3><i class="dot"></i>${esc(p.nombre)}</h3><div class="chips2">${p.fases.map(x=>`<span${x[2]?' class="g"':''}>${esc(x[1])}${x[2]?' · GPS':''}</span>`).join('')}</div><div class="cst"><div><small>Ciclos</small><b>${rs.length}</b></div><div><small>Prom. ciclo</small><b>${rs.length?fmt(av):'—'}</b></div><div><small>Último</small><b>${last?localDate(last).slice(0,10):'—'}</b></div></div></a>`}).join('')+
+    '<button class="card add" type="button" data-new="1"><span>+</span>Nuevo proceso</button>';
+}
+function route(){
+  const h=location.hash.slice(1);
+  if(h.startsWith('p-')&&PROCS.some(p=>p.id===h.slice(2))){
+    let id=h.slice(2);if(cur&&cur.proc&&cur.proc!==id){id=cur.proc;setTimeout(()=>msg('Hay un ciclo en curso aquí: termínalo o cancélalo antes de abrir otro proceso.'),0);try{location.replace('#p-'+id)}catch(e){}}
+    if(!PROC||PROC.id!==id)setProc(id,true);else{paint();render()}
+    $('vh').hidden=true;$('vt').hidden=false;window.scrollTo(0,0);
+  }else{$('vt').hidden=true;$('vh').hidden=false;renderHome();window.scrollTo(0,0)}
+}
 function buildUI(){
   $('phs').innerHTML=PH.map((p,i)=>`<div class="ph k${i%5}" id="ph${i}"><small>${esc(p.n)}</small><strong id="t${i}">—</strong><em id="h${i}"></em></div>`).join('');
   $('sum').innerHTML=PH.map((p,i)=>`<div class="k${i%5}"><small>Prom. ${esc(p.n.toLowerCase())}</small><strong id="a${i}">—</strong></div>`).join('')+'<div style="color:#fff"><small>Prom. ciclo neto · <span id="n">0</span></small><strong id="at">—</strong></div><div class="pz2"><small>Prom. pausas</small><strong id="ap">—</strong></div>'+GP.map(i=>`<div class="k${i%5}"><small>Vel. prom. ${esc(PH[i].n.toLowerCase())}</small><strong id="v${i}">—</strong></div>`).join('');
   $('th').innerHTML='<th>Código</th><th>Fecha</th><th>Equipo</th>'+(PROC.piv?'<th>Pivote</th>':'')+PH.map(p=>`<th>${esc(p.n)}</th>`).join('')+'<th>Fin</th><th>Pausas</th><th>Total neto</th><th></th>';
-  $('pvwrap').hidden=!PROC.piv;fillProcSel();
+  $('pvwrap').hidden=!PROC.piv;$('pname').textContent=PROC.nombre;$('flow').textContent=PH.map(p=>p.n).join(' → ');
 }
 function setProc(id,full){
   PROC=PROCS.find(p=>p.id===id)||PROCS[0];PH=PROC.fases.map(x=>({f:x[0],n:x[1],g:!!x[2]}));NP=PH.length;GP=PH.map((p,i)=>p.g?i:-1).filter(i=>i>=0);
@@ -208,7 +257,7 @@ function pauseMs(c,i,now){let t=0;for(const p of c.pauses||[])if(p.fase===i)t+=p
 function netMs(c,i,now){const m=c.marks;if(m[i]==null)return null;return (m[i+1]??now)-m[i]-pauseMs(c,i,now)}
 function paint(){
   const now=Date.now(),g=$('go'),big=$('big');
-  for(const id of ['proc','pnew','pedit','pdup'])$(id).disabled=!!cur;
+  for(const id of ['pedit','pdup'])$(id).disabled=!!cur;
   if(!cur){$('code').textContent='Sin ciclo activo';$('phase').textContent='Toca Iniciar para empezar';big.textContent='00:00.0';big.classList.remove('pz');
     PH.forEach((p,i)=>{$('t'+i).textContent='—';$('h'+i).textContent='';$('ph'+i).classList.remove('on')});
     g.className='';g.textContent='▶ Iniciar '+PH[0].n.toLowerCase();$('cancel').hidden=true;$('pause').hidden=true;$('chips').hidden=true;gpsLine();return}
@@ -298,14 +347,14 @@ function gpsStats(arr,netMsPhase){
 }
 function gpsLine(){
   if(document.activeElement!==$('pv')&&document.activeElement!==$('cu'))showPiv();
-  const el=$('gps');if(!cur){el.textContent='';return}
+  const el=$('gps');if(!cur||!(PROC.piv||GP.length)){el.textContent='';return}
   const i=cur.marks.length-1;
   if(gps.err){el.textContent=gps.err;return}
   if(!gps.last){el.textContent='GPS buscando señal…';return}
   const acc='±'+Math.round(gps.last.a)+' m';
   if(GP.includes(i)){const st=gpsStats((cur.gps||{})[i],netMs(cur,i,Date.now()));
     el.innerHTML='';const b=document.createElement('b');b.textContent=st?`${st.km.toFixed(2)} km · ${st.vel??'—'} km/h`:'midiendo recorrido…';el.append('GPS ',b,' · '+acc)}
-  else el.textContent='GPS listo '+acc+' · mide en los traslados';
+  else el.textContent='GPS listo '+acc+' · mide en las fases con GPS';
 }
 let ed=null;
 const RES=['total','pausa','neto','hora','fin','inicio','ruta','pt','h','proceso','fases','codigo','equipo','pivote','cuadrante','descarga','fin_llenado','motivos'];
@@ -322,7 +371,6 @@ function openEd(mode){
   drawEd();$('pe').hidden=false;$('pen').focus();
 }
 function closeEd(){$('pe').hidden=true;ed=null}
-$('pnew').addEventListener('click',()=>openEd('new'));
 $('pedit').addEventListener('click',()=>openEd('edit'));
 $('pdup').addEventListener('click',()=>openEd('dup'));
 $('pex').addEventListener('click',closeEd);
@@ -344,15 +392,16 @@ $('pesave').addEventListener('click',()=>{
   const piv=$('pepiv').checked?1:0;let id=ed.id;
   if(id){const p=PROCS.find(x=>x.id===id);p.nombre=nombre;p.fases=fases;p.piv=piv}
   else{id=slugify(nombre,new Set(PROCS.map(p=>p.id))).replace(/_/g,'-');PROCS.push({id,nombre,fases,piv})}
-  saveProcs();closeEd();setProc(id,true);msg('✓ Proceso "'+nombre+'" guardado.');
+  saveProcs();closeEd();setProc(id,true);renderHome();if(location.hash!=='#p-'+id)location.hash='p-'+id;else route();setTimeout(()=>msg('✓ Proceso "'+nombre+'" guardado.'),0);
 });
 $('pedel').addEventListener('click',()=>{
   if(!ed||!ed.id||ed.id==='carros')return;
   if(store.all().some(r=>r.proceso===ed.id)){$('pemsg').textContent='Este proceso tiene registros guardados: bórralos o expórtalos primero.';return}
   if(!ed.delArm){ed.delArm=true;$('pedel').textContent='¿Seguro? Toca otra vez';return}
-  const nm=PROC.nombre;PROCS=PROCS.filter(p=>p.id!==ed.id);saveProcs();closeEd();setProc('carros',true);msg('Proceso "'+nm+'" eliminado.');
+  PROCS=PROCS.filter(p=>p.id!==ed.id);saveProcs();closeEd();setProc('carros',false);location.hash='inicio';
 });
-$('proc').addEventListener('change',()=>{if(cur){$('proc').value=PROC.id;return}setProc($('proc').value,true);msg('')});
+$('back').addEventListener('click',()=>{location.hash='inicio'});
+$('cards').addEventListener('click',e=>{if(e.target.closest('[data-new]'))openEd('new')});
 let pendPause=null;
 $('pause').addEventListener('click',()=>{if(!cur||cur.paused)return;pendPause=Date.now();$('chips').hidden=false;paint()});
 $('chipb').addEventListener('click',e=>{
@@ -420,7 +469,7 @@ function render(){
   const avg=k=>{const v=all.filter(r=>r[k]!=null&&r[k]!=='');return v.length?v.reduce((a,r)=>a+(+r[k]||0),0)/v.length:null};
   PH.forEach((p,i)=>$('a'+i).textContent=fmt(avg(p.f+'_ms')));$('at').textContent=fmt(avg2(all,r=>r.neto_ms??r.total_ms));$('ap').textContent=fmt(avg2(all,r=>r.pausa_ms||0));
   GP.forEach(i=>{const v=avg2(all,r=>r[PH[i].f+'_vel_kmh']);$('v'+i).textContent=v==null?'—':v.toFixed(1)+' km/h'});
-  store.after&&store.after();
+  store.after&&store.after();renderHome();
 }
 const VC=[[5,'#e63946'],[15,'#f4a261'],[25,'#ffd166'],[35,'#2ec27e'],[1e9,'#4da3ff']];
 function vcol(v){if(v==null||isNaN(v))return '#9aa8bd';for(const [m,c] of VC)if(v<m)return c}
@@ -534,7 +583,11 @@ $('csv').addEventListener('click',async()=>{
 
 
 if(cur){gpsStart();wakeOn()}
+ready=true;
 paint();clock();setInterval(()=>{paint();clock()},100);render();
+window.addEventListener('hashchange',route);
+if(cur&&cur.proc&&location.hash!=='#p-'+cur.proc){try{location.replace('#p-'+cur.proc)}catch(e){}}
+route();
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 }

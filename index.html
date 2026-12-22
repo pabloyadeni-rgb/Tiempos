@@ -290,6 +290,7 @@ function fillPivOpts(){const ns=PIV.length?PIV.map(p=>p[0]).sort((a,b)=>a-b):Arr
 fillPivOpts();
 $('mapb').addEventListener('click',()=>$('mapf').click());
 $('mapf').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+  if(/\.pdf$/i.test(f.name)||f.type==='application/pdf'){msg('La app no lee PDF: carga el archivo mapa-pivotes.json. Si tienes otro plano en PDF, pásaselo a Claude para convertirlo.');return}
   try{const m=cleanMap(JSON.parse(await f.text()));if(!m){msg('El archivo no es un mapa de pivotes válido.');return}
     try{localStorage.setItem(MK,JSON.stringify({pivotes:m}))}catch(x){}
     PIV=m;fillPivOpts();showPiv();msg(`✓ Mapa cargado: ${m.length} pivotes. Queda guardado solo en este celular.`)}

@@ -113,6 +113,15 @@ td small{display:block;color:var(--mut);font-size:12px}
 td button{min-height:36px;background:transparent;color:var(--mut);border:1px solid var(--line);padding:0 10px;font-size:13px}
 td button.sure{background:var(--c2);color:#fff;border-color:var(--c2)}
 .pd{font-size:12px;color:var(--c4);white-space:nowrap}
+td button.mapbtn{color:var(--c1);border-color:var(--c1)}
+.mv{position:fixed;inset:0;background:rgba(5,15,30,.8);z-index:50;overflow:auto;padding:12px}
+.mvb{max-width:720px;margin:0 auto;background:var(--bg2);border:1px solid var(--line);border-radius:18px;padding:14px}
+.mvh{display:flex;justify-content:space-between;align-items:center;gap:8px}.mvh h3{margin:0;font-size:18px}
+#mvsvg svg{width:100%;height:auto;display:block;border-radius:12px;margin:10px 0}
+.lg{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:12px;color:var(--mut)}.lg i{display:inline-block;width:14px;height:6px;border-radius:3px;margin-right:4px;vertical-align:middle}.lg b{color:var(--ink)}
+.rs{margin:12px 0;font-size:14px}.rs h4{margin:8px 0 4px;font-size:15px}.rs p{margin:2px 0;color:var(--mut)}
+.bar{display:flex;height:12px;border-radius:6px;overflow:hidden;margin:6px 0 2px;background:var(--bg)}
+#mvimg{width:100%;margin-top:6px}
 .bk{font-size:14px;color:var(--mut)}.bk.warn{color:var(--c4)}
 .empty{color:var(--mut);padding:20px 0}
 footer{color:var(--mut);font-size:13px;padding:28px 0 40px}
@@ -125,6 +134,13 @@ footer{color:var(--mut);font-size:13px;padding:28px 0 40px}
 <table class="stack"><thead><tr id="th"></tr></thead><tbody id="rows"></tbody></table>
 <div class="empty" id="empty">Aún no hay ciclos guardados.</div>
 <p id="bk" class="bk"></p>
+<div class="mv" id="mv" hidden><div class="mvb" role="dialog" aria-modal="true" aria-labelledby="mvt">
+<div class="mvh"><h3 id="mvt">Recorrido</h3><button class="ghost" id="mvx">Cerrar</button></div>
+<div id="mvsvg"></div>
+<div class="lg"><span><i style="background:#e63946"></i>&lt;5 km/h</span><span><i style="background:#f4a261"></i>5–15</span><span><i style="background:#ffd166"></i>15–25</span><span><i style="background:#2ec27e"></i>25–35</span><span><i style="background:#4da3ff"></i>&gt;35</span><span><b>━</b> lleno</span><span><b>┅</b> vacío</span></div>
+<div id="mvst"></div>
+<button class="ghost" id="mvimg">Guardar imagen</button>
+</div></div>
 <footer>Versión sin Internet: todo se guarda en este celular. Exporta el CSV de vez en cuando y súbelo con "Importar CSV" en la app de la nube para juntar los datos. No borres los datos del navegador ni desinstales la app sin exportar antes.</footer>
 </section>
 
@@ -272,7 +288,8 @@ function buildRec(c,end){
     pausas:ps.map(p=>({fase:PH[p.fase].n,motivo:p.motivo,ini:hhmmss(p.ini),fin:hhmmss(p.fin),s:+((p.fin-p.ini)/1000).toFixed(1)}))};
   GP.forEach(i=>{const f=PH[i].f,st=gpsStats((c.gps||{})[i],netMs(c,i,end));
     if(st){r[f+'_km']=st.km;r[f+'_vel_kmh']=st.vel;r[f+'_vel_max_kmh']=st.vmax;r[f+'_detenido_ms']=st.stop;r[f+'_detenido_s']=+(st.stop/1000).toFixed(1);
-      const pts=c.gps[i],rt=[];for(const q of pts){const l=rt[rt.length-1];if(!l||hav(l,q)>=15)rt.push([q[0],q[1]])}r['ruta_'+f]=rt.map(q=>q[0]+','+q[1]).join(';')}});
+      const pts=c.gps[i],rt=[];for(const q of pts){const l=rt[rt.length-1];if(!l||hav(l,q)>=15)rt.push(q)}
+      r['ruta_'+f]=rt.map((q,k)=>{let v='';if(k){const a=rt[k-1],dt=(q[2]-a[2])/1000;if(dt>0){const x=hav(a,q)/dt*3.6;if(x<=80)v=Math.round(x)}}return q[0]+','+q[1]+(v===''?'':','+v)}).join(';')}});
   if(c.pfl){r.fin_llenado_lat=c.pfl[0];r.fin_llenado_lon=c.pfl[1]}
   if(c.pdesc){r.descarga_lat=c.pdesc[0];r.descarga_lon=c.pdesc[1]}
   if(c.piv&&(c.piv.n||c.piv.q)){r.pivote=c.piv.n||null;r.cuadrante=c.piv.q||null;r.pivote_origen=c.piv.src}
@@ -306,22 +323,75 @@ function render(){
   $('empty').hidden=all.length>0;$('n').textContent=all.length;
   $('rows').innerHTML=all.map(r=>`<tr><td><b>${esc(r.codigo)}</b>${r._p?' <span class="pd">⏳ pendiente</span>':''}</td><td>${esc(localDate(r.inicio))}</td><td>${esc(r.equipo||'')}</td><td>${r.pivote!=null&&r.pivote!==''?esc('P'+r.pivote+(r.cuadrante?' · C'+r.cuadrante:'')):''}<small>${esc(r.pivote_origen==='gps'?'GPS':r.pivote_origen==='manual'?'manual':'')}</small></td>`+
     PH.map(p=>`<td>${fmt(r[p.f+'_ms'])}<small>${esc(r['h_'+p.f]||'')}${r[p.f+'_pausa_ms']?' · ⏸ '+fmt(r[p.f+'_pausa_ms']):''}${r[p.f+'_km']!=null?` · ${(+r[p.f+'_km']).toFixed(2)} km · ${r[p.f+'_vel_kmh']??'—'} km/h`:''}</small></td>`).join('')+
-    `<td>${esc(r.hora_fin||hhmmss(r.fin))}</td><td>${r.pausa_ms?`<span class="pz2">${fmt(r.pausa_ms)}</span><small>${esc((r.pausas||[]).map(p=>p.motivo).join(', ')||r.motivos_pausa||'')}</small>`:'—'}</td><td><b>${fmt(r.neto_ms??r.total_ms)}</b>${r.pausa_ms?`<small>con pausas ${fmt(r.total_ms)}</small>`:''}</td><td><button data-del="${esc(r.codigo)}">Borrar</button></td></tr>`).join('');
+    `<td>${esc(r.hora_fin||hhmmss(r.fin))}</td><td>${r.pausa_ms?`<span class="pz2">${fmt(r.pausa_ms)}</span><small>${esc((r.pausas||[]).map(p=>p.motivo).join(', ')||r.motivos_pausa||'')}</small>`:'—'}</td><td><b>${fmt(r.neto_ms??r.total_ms)}</b>${r.pausa_ms?`<small>con pausas ${fmt(r.total_ms)}</small>`:''}</td><td>${r.ruta_traslado||r.ruta_traslado_vacio?`<button class="mapbtn" data-map="${esc(r.codigo)}">Mapa</button> `:''}<button data-del="${esc(r.codigo)}">Borrar</button></td></tr>`).join('');
   const avg=k=>{const v=all.filter(r=>r[k]!=null&&r[k]!=='');return v.length?v.reduce((a,r)=>a+(+r[k]||0),0)/v.length:null};
   PH.forEach((p,i)=>$('a'+i).textContent=fmt(avg(p.f+'_ms')));$('at').textContent=fmt(avg2(all,r=>r.neto_ms??r.total_ms));$('ap').textContent=fmt(avg2(all,r=>r.pausa_ms||0));
   for(const [id,f] of [['v1','traslado'],['v3','traslado_vacio']]){const v=avg2(all,r=>r[f+'_vel_kmh']);$(id).textContent=v==null?'—':v.toFixed(1)+' km/h'}
   store.after&&store.after();
 }
+const VC=[[5,'#e63946'],[15,'#f4a261'],[25,'#ffd166'],[35,'#2ec27e'],[1e9,'#4da3ff']];
+function vcol(v){if(v==null||isNaN(v))return '#9aa8bd';for(const [m,c] of VC)if(v<m)return c}
+function parseRuta(t){if(typeof t!=='string'||!t)return[];return t.split(';').map(x=>x.split(',').map(Number)).filter(a=>a.length>=2&&isFinite(a[0])&&isFinite(a[1])&&Math.abs(a[0])<=90&&Math.abs(a[1])<=180).map(a=>[a[0],a[1],a.length>2&&isFinite(a[2])?a[2]:null])}
+let mvRec=null;
+function drawMap(r){
+  const R1=parseRuta(r.ruta_traslado),R3=parseRuta(r.ruta_traslado_vacio);
+  const pf=r.fin_llenado_lat!=null?[+r.fin_llenado_lat,+r.fin_llenado_lon]:null,pd=r.descarga_lat!=null?[+r.descarga_lat,+r.descarga_lon]:null;
+  const all=[...R1,...R3,...(pf?[pf]:[]),...(pd?[pd]:[])];if(!all.length)return '<p>Sin datos de GPS en este ciclo.</p>';
+  let la0=Math.min(...all.map(p=>p[0])),la1=Math.max(...all.map(p=>p[0])),lo0=Math.min(...all.map(p=>p[1])),lo1=Math.max(...all.map(p=>p[1]));
+  const cl=Math.cos((la0+la1)/2*Math.PI/180),MX=111320*cl,MY=110574;
+  let w=(lo1-lo0)*MX,h=(la1-la0)*MY;const pad=Math.max(150,Math.max(w,h)*.12);
+  if(w<400){lo0-=(400-w)/2/MX;lo1+=(400-w)/2/MX;w=400}if(h<300){la0-=(300-h)/2/MY;la1+=(300-h)/2/MY;h=300}
+  lo0-=pad/MX;lo1+=pad/MX;la0-=pad/MY;la1+=pad/MY;w+=2*pad;h+=2*pad;
+  const W=680,k=W/w,H=Math.min(900,Math.max(260,Math.round(h*k))),ky=H/h;const sc=Math.min(k,ky);
+  const X=lo=>((lo-lo0)*MX*k),Y=la=>((la1-la)*MY*ky);
+  let g=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" font-family="system-ui,sans-serif"><rect width="${W}" height="${H}" fill="#0b1e33"/>`;
+  for(const p of PIV){const x=X(p[2]),y=Y(p[1]),rr=550*sc;if(x<-rr||x>W+rr||y<-rr||y>H+rr)continue;
+    g+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${rr.toFixed(1)}" fill="#14324f" stroke="#2c5680" stroke-width="1.5"/><text x="${x.toFixed(1)}" y="${(y+5).toFixed(1)}" text-anchor="middle" font-size="${Math.max(11,Math.min(22,rr/4)).toFixed(0)}" fill="#6f93b8">${+p[0]}</text>`}
+  const seg=(R,dash,wd)=>{let o='';for(let i=1;i<R.length;i++){const a=R[i-1],b=R[i];o+=`<line x1="${X(a[1]).toFixed(1)}" y1="${Y(a[0]).toFixed(1)}" x2="${X(b[1]).toFixed(1)}" y2="${Y(b[0]).toFixed(1)}" stroke="${vcol(b[2])}" stroke-width="${wd}" stroke-linecap="round"${dash?' stroke-dasharray="9 7"':''}/>`}return o};
+  g+=seg(R3,true,4)+seg(R1,false,6);
+  const mk=(p,c,t)=>p?`<circle cx="${X(p[1]).toFixed(1)}" cy="${Y(p[0]).toFixed(1)}" r="8" fill="${c}" stroke="#fff" stroke-width="2"/><text x="${(X(p[1])+12).toFixed(1)}" y="${(Y(p[0])+4).toFixed(1)}" font-size="13" fill="#fff" stroke="#0b1e33" stroke-width="3" paint-order="stroke">${t}</text>`:'';
+  g+=mk(pf||R1[0],'#b48cff','Fin llenado')+mk(pd||R1[R1.length-1],'#ff5c8a','Descarga');
+  const m=[100,200,500,1000,2000].find(v=>v*sc>=60)||2000,bl=m*sc;
+  g+=`<line x1="16" y1="${H-18}" x2="${16+bl}" y2="${H-18}" stroke="#fff" stroke-width="3"/><text x="16" y="${H-26}" font-size="12" fill="#fff">${m>=1000?m/1000+' km':m+' m'}</text>`;
+  g+=`<text x="${W-14}" y="22" text-anchor="end" font-size="13" fill="#fff">${esc(r.codigo)}${r.pivote?' · P'+(+r.pivote)+(r.cuadrante?' C'+(+r.cuadrante):''):''}</text></svg>`;
+  return g;
+}
+function routeStats(R,r,f){
+  if(r[f+'_km']==null&&R.length<2)return '';
+  const bins=VC.map(()=>0);let tot=0;for(let i=1;i<R.length;i++){const d=hav(R[i-1],R[i]);tot+=d;const v=R[i][2];if(v==null)continue;bins[VC.findIndex(([m])=>v<m)]+=d}
+  const sum=bins.reduce((a,b)=>a+b,0);
+  const bar=sum?'<div class="bar">'+bins.map((b,i)=>b?`<span style="width:${(b/sum*100).toFixed(1)}%;background:${VC[i][1]}"></span>`:'').join('')+'</div><p>'+bins.map((b,i)=>b?`${['<5','5–15','15–25','25–35','>35'][i]} km/h: ${(b/sum*100).toFixed(0)}%`:'').filter(Boolean).join(' · ')+' del recorrido</p>':'';
+  return `<h4>${f==='traslado'?'Traslado lleno':'Traslado vacío'}</h4><p>${r[f+'_km']!=null?(+r[f+'_km']).toFixed(2)+' km':'—'} · ${fmt(r[f+'_ms'])} · prom. ${r[f+'_vel_kmh']??'—'} km/h · máx. ${r[f+'_vel_max_kmh']??'—'} km/h${r[f+'_detenido_ms']?' · detenido '+fmt(r[f+'_detenido_ms']):''}</p>${bar}`;
+}
+function openMap(id){
+  const r=store.all().find(x=>x.codigo===id);if(!r)return;mvRec=r;
+  $('mvt').textContent='Recorrido '+r.codigo+' · '+localDate(r.inicio);
+  $('mvsvg').innerHTML=drawMap(r);
+  $('mvst').className='rs';$('mvst').innerHTML=routeStats(parseRuta(r.ruta_traslado),r,'traslado')+routeStats(parseRuta(r.ruta_traslado_vacio),r,'traslado_vacio');
+  $('mv').hidden=false;$('mvx').focus();
+}
+function closeMap(){$('mv').hidden=true;mvRec=null}
+$('mvx').addEventListener('click',closeMap);
+$('mv').addEventListener('click',e=>{if(e.target===$('mv'))closeMap()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('mv').hidden)closeMap()});
+$('mvimg').addEventListener('click',()=>{
+  const svg=$('mvsvg').querySelector('svg');if(!svg||!mvRec)return;
+  const vb=svg.viewBox.baseVal,img=new Image(),cv=document.createElement('canvas');cv.width=vb.width*2;cv.height=vb.height*2;
+  img.onload=()=>{const cx=cv.getContext('2d');cx.scale(2,2);cx.drawImage(img,0,0);cv.toBlob(b=>{if(b)store.saveImg(b,'recorrido_'+mvRec.codigo+'.png')},'image/png')};
+  img.onerror=()=>msg('No se pudo crear la imagen.');
+  img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(svg));
+});
 $('rows').addEventListener('click',e=>{
+  const mb=e.target.closest('button[data-map]');if(mb){openMap(mb.dataset.map);return}
   const b=e.target.closest('button[data-del]');if(!b)return;
   if(!b.classList.contains('sure')){b.classList.add('sure');b.textContent='¿Borrar?';setTimeout(()=>{if(b.isConnected){b.classList.remove('sure');b.textContent='Borrar'}},3000);return}
   store.del(b.dataset.del);
 });
 
 function toCSV(){
-  const h=['codigo','fecha','equipo','pivote','cuadrante','pivote_origen',...PH.flatMap(p=>[p.f+'_hora_inicio',p.f+'_s',p.f+'_pausa_s']),'hora_fin','pausa_total_s','motivos_pausa','total_neto_s','total_s',...['traslado','traslado_vacio'].flatMap(f=>[f+'_km',f+'_vel_prom_kmh',f+'_vel_max_kmh',f+'_detenido_s']),'fin_llenado_lat','fin_llenado_lon','descarga_lat','descarga_lon','inicio_ms','fin_ms'];
+  const h=['codigo','fecha','equipo','pivote','cuadrante','pivote_origen',...PH.flatMap(p=>[p.f+'_hora_inicio',p.f+'_s',p.f+'_pausa_s']),'hora_fin','pausa_total_s','motivos_pausa','total_neto_s','total_s',...['traslado','traslado_vacio'].flatMap(f=>[f+'_km',f+'_vel_prom_kmh',f+'_vel_max_kmh',f+'_detenido_s']),'fin_llenado_lat','fin_llenado_lon','descarga_lat','descarga_lon','ruta_traslado','ruta_traslado_vacio','inicio_ms','fin_ms'];
   const q=v=>{v=String(v??'');return /[",;\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
-  return [h.join(','),...[...store.all()].sort((x,y)=>x.inicio-y.inicio).map(r=>[r.codigo,localDate(r.inicio),r.equipo,r.pivote??'',r.cuadrante??'',r.pivote_origen??'',...PH.flatMap(p=>[r['h_'+p.f]||'',sec(r[p.f+'_ms']),sec(r[p.f+'_pausa_ms']??0)]),r.hora_fin||hhmmss(r.fin),sec(r.pausa_ms??0),r.motivos_pausa||'',sec(r.neto_ms??r.total_ms),sec(r.total_ms),...['traslado','traslado_vacio'].flatMap(f=>[r[f+'_km']??'',r[f+'_vel_kmh']??'',r[f+'_vel_max_kmh']??'',r[f+'_detenido_s']??'']),r.fin_llenado_lat??'',r.fin_llenado_lon??'',r.descarga_lat??'',r.descarga_lon??'',r.inicio,r.fin].map(q).join(','))].join('\n');
+  return [h.join(','),...[...store.all()].sort((x,y)=>x.inicio-y.inicio).map(r=>[r.codigo,localDate(r.inicio),r.equipo,r.pivote??'',r.cuadrante??'',r.pivote_origen??'',...PH.flatMap(p=>[r['h_'+p.f]||'',sec(r[p.f+'_ms']),sec(r[p.f+'_pausa_ms']??0)]),r.hora_fin||hhmmss(r.fin),sec(r.pausa_ms??0),r.motivos_pausa||'',sec(r.neto_ms??r.total_ms),sec(r.total_ms),...['traslado','traslado_vacio'].flatMap(f=>[r[f+'_km']??'',r[f+'_vel_kmh']??'',r[f+'_vel_max_kmh']??'',r[f+'_detenido_s']??'']),r.fin_llenado_lat??'',r.fin_llenado_lon??'',r.descarga_lat??'',r.descarga_lon??'',r.ruta_traslado??'',r.ruta_traslado_vacio??'',r.inicio,r.fin].map(q).join(','))].join('\n');
 }
 $('copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(toCSV());msg('Tabla copiada: pégala en Excel.')}catch(e){msg('No se pudo copiar.')}});
 function csvName(){const d=new Date();return `tiempos_${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}_${pad(d.getHours())}${pad(d.getMinutes())}.csv`}
@@ -335,6 +405,8 @@ const store={
   all:()=>[...recs].sort((x,y)=>y.inicio-x.inicio),
   add(rec){const prev=recs;recs=[rec,...recs.filter(x=>x.codigo!==rec.codigo)];if(saveRecs()){msg('✓ '+rec.codigo+' guardado en el celular');return true}recs=prev;return false},
   del(id){recs=recs.filter(r=>r.codigo!==id);saveRecs();render();msg('Registro '+id+' borrado.')},
+  async saveImg(blob,name){try{const f=new File([blob],name,{type:'image/png'});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f]});return}}catch(e){if(e&&e.name==='AbortError')return}
+    const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);msg('Imagen guardada: '+name)},
   after(){let last=0;try{last=+localStorage.getItem(BK)||0}catch(e){}
     const nuevos=recs.filter(r=>r.fin>last).length,el=$('bk');el.className='bk'+(nuevos?' warn':'');
     el.textContent=nuevos?`⚠ ${nuevos} ciclo(s) sin exportar${last?' desde el '+localDate(last):''}. Exporta el CSV para tener respaldo.`:(last?'✓ Todo exportado ('+localDate(last)+')':'')}

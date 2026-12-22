@@ -45,8 +45,9 @@ header p{margin:6px 0 0;color:var(--mut)}
 .phase{font-size:18px;margin-top:14px;font-weight:600}
 .phase small{font-weight:400;color:var(--mut)}
 .big{font-size:clamp(56px,17vw,104px);font-weight:300;line-height:1;font-variant-numeric:tabular-nums;margin:6px 0 16px}
-.phs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-bottom:16px}
-@media(max-width:640px){.phs{grid-template-columns:repeat(2,minmax(0,1fr))}.phs .ph:first-child{grid-column:1/-1}}
+.phs{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:8px;margin-bottom:16px}
+.pbar{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 0}.pbar select{flex:1 1 200px;font-weight:600}.pbar button{flex:0 0 auto}
+button:disabled,select:disabled{opacity:.45;cursor:not-allowed}
 .ph{border-radius:14px;padding:10px;background:var(--bg);border:2px solid transparent;font-variant-numeric:tabular-nums}
 .ph small{display:block;font-size:13px}
 .ph strong{display:block;font-size:20px;color:var(--ink)}
@@ -61,7 +62,7 @@ select{font:inherit;font-size:16px;min-height:44px;border-radius:12px;border:1px
 .pvst{font-size:13px;color:var(--mut);margin-top:6px;min-height:18px}
 .lk{min-height:32px;background:none;color:var(--c1);text-decoration:underline;padding:0 4px;font-size:13px}
 .ghost{background:transparent;color:var(--mut);border:1px solid var(--line);padding:0 16px}
-#go.res{background:#fff}
+#go.res{background:#fff}#go.b0{background:var(--c0)}
 .gps{font-size:14px;color:var(--mut);margin:-8px 0 12px;min-height:20px;font-variant-numeric:tabular-nums}
 .gps b{color:var(--c1);font-weight:600}
 .big.pz{color:var(--c4)}
@@ -75,19 +76,20 @@ select{font:inherit;font-size:16px;min-height:44px;border-radius:12px;border:1px
 #msg{min-height:22px;color:var(--c1);font-size:14px;margin-top:8px}
 </style>
 <section class="wrap">
+<div class="pbar"><select id="proc" aria-label="Proceso"></select><button class="ghost" id="pnew">+ Nuevo</button><button class="ghost" id="pedit">Editar</button><button class="ghost" id="pdup">Duplicar</button></div>
 <div class="timer">
 <div class="code"><b id="code">Sin ciclo activo</b><span id="clock"></span></div>
 <div class="phase" id="phase">Toca Iniciar para empezar</div>
 <div class="big" id="big">00:00.0</div>
 <div class="gps" id="gps"></div>
 <div class="phs" id="phs"></div>
-<button id="go">▶ Iniciar llenado</button>
+<button id="go">▶ Iniciar</button>
 <div class="chips" id="chips" hidden><p>¿Motivo de la pausa?</p><div id="chipb"></div></div>
-<div class="row2 pvr">
+<div id="pvwrap"><div class="row2 pvr">
 <select id="pv" aria-label="Pivote"><option value="">Pivote —</option></select>
 <select id="cu" aria-label="Cuadrante"><option value="">Cuadrante —</option><option>10</option><option>20</option><option>30</option><option>40</option></select>
 </div>
-<div class="pvst"><span id="pvst"></span> <button class="lk" id="mapb" type="button">Cargar mapa</button><input type="file" id="mapf" accept=".json,application/json,text/plain" hidden></div>
+<div class="pvst"><span id="pvst"></span> <button class="lk" id="mapb" type="button">Cargar mapa</button><input type="file" id="mapf" accept=".json,application/json,text/plain" hidden></div></div>
 <div class="row2">
 <input id="eq" placeholder="Equipo / operador (opcional)" autocomplete="off">
 <button class="ghost" id="pause" hidden>⏸ Pausa</button>
@@ -122,6 +124,15 @@ td button.mapbtn{color:var(--c1);border-color:var(--c1)}
 .rs{margin:12px 0;font-size:14px}.rs h4{margin:8px 0 4px;font-size:15px}.rs p{margin:2px 0;color:var(--mut)}
 .bar{display:flex;height:12px;border-radius:6px;overflow:hidden;margin:6px 0 2px;background:var(--bg)}
 #mvimg{width:100%;margin-top:6px}
+.fl{display:block;margin:12px 0;font-size:14px;color:var(--mut)}.fl input{margin-top:4px}
+.fh{font-size:13px;color:var(--mut);margin:6px 0}.fh b{color:var(--ink)}
+.fr{display:flex;gap:6px;align-items:center;margin:6px 0}.fr .fn{width:20px;color:var(--mut);font-size:13px;text-align:right}
+.fr input[type=text]{flex:1 1 auto}.fr button{min-height:40px;padding:0 11px;flex:0 0 auto}
+.gp{display:flex;align-items:center;gap:4px;font-size:13px;color:var(--mut);flex:0 0 auto}
+.fr input[type=checkbox],.ck input{width:20px;min-height:20px;height:20px;padding:0;accent-color:var(--c1)}
+.ck{display:flex;gap:8px;align-items:center;margin:14px 0;font-size:14px}
+.save{background:var(--c1);color:var(--bg);font-weight:700;padding:0 18px;flex:1 1 auto}
+#peadd{margin-top:4px}
 .bk{font-size:14px;color:var(--mut)}.bk.warn{color:var(--c4)}
 .empty{color:var(--mut);padding:20px 0}
 footer{color:var(--mut);font-size:13px;padding:28px 0 40px}
@@ -137,9 +148,19 @@ footer{color:var(--mut);font-size:13px;padding:28px 0 40px}
 <div class="mv" id="mv" hidden><div class="mvb" role="dialog" aria-modal="true" aria-labelledby="mvt">
 <div class="mvh"><h3 id="mvt">Recorrido</h3><button class="ghost" id="mvx">Cerrar</button></div>
 <div id="mvsvg"></div>
-<div class="lg"><span><i style="background:#e63946"></i>&lt;5 km/h</span><span><i style="background:#f4a261"></i>5–15</span><span><i style="background:#ffd166"></i>15–25</span><span><i style="background:#2ec27e"></i>25–35</span><span><i style="background:#4da3ff"></i>&gt;35</span><span><b>━</b> lleno</span><span><b>┅</b> vacío</span></div>
+<div class="lg"><span><i style="background:#e63946"></i>&lt;5 km/h</span><span><i style="background:#f4a261"></i>5–15</span><span><i style="background:#ffd166"></i>15–25</span><span><i style="background:#2ec27e"></i>25–35</span><span><i style="background:#4da3ff"></i>&gt;35</span><span id="lgr"></span></div>
 <div id="mvst"></div>
 <button class="ghost" id="mvimg">Guardar imagen</button>
+</div></div>
+<div class="mv" id="pe" hidden><div class="mvb" role="dialog" aria-modal="true" aria-labelledby="pet">
+<div class="mvh"><h3 id="pet">Proceso</h3><button class="ghost" id="pex">Cerrar</button></div>
+<label class="fl">Nombre del proceso<input id="pen" maxlength="60" placeholder="Ej. Fertilización" autocomplete="off"></label>
+<p class="fh">Fases en el orden en que ocurren. Marca <b>GPS</b> en las que quieras medir recorrido y velocidad.</p>
+<div id="pef"></div>
+<button class="ghost" id="peadd">+ Agregar fase</button>
+<label class="ck"><input type="checkbox" id="pepiv"> Detectar pivote y cuadrante con GPS en la primera fase</label>
+<div class="row2"><button class="save" id="pesave">Guardar proceso</button><button class="ghost" id="pedel">Eliminar proceso</button></div>
+<p class="fh" id="pemsg"></p>
 </div></div>
 <footer>Versión sin Internet: todo se guarda en este celular. Exporta el CSV de vez en cuando y súbelo con "Importar CSV" en la app de la nube para juntar los datos. No borres los datos del navegador ni desinstales la app sin exportar antes.</footer>
 </section>
@@ -147,8 +168,13 @@ footer{color:var(--mut);font-size:13px;padding:28px 0 40px}
 <script>
 {
 const $=id=>document.getElementById(id);
-const PH=[{f:'llenado',n:'Llenado'},{f:'traslado',n:'Traslado lleno'},{f:'autobloqueado',n:'Autobloqueado'},{f:'traslado_vacio',n:'Traslado vacío'},{f:'espera',n:'Espera'}];
-const NP=PH.length,KEY='tiempos-ciclo-activo';
+const DEF={id:'carros',nombre:'Traslado de carros',piv:1,fases:[['llenado','Llenado',0],['traslado','Traslado lleno',1],['autobloqueado','Autobloqueado',0],['traslado_vacio','Traslado vacío',1],['espera','Espera',0]]};
+const PK='tiempos-procesos',PSK='tiempos-proceso-actual',KEY='tiempos-ciclo-activo';
+function validProc(p){return !!(p&&typeof p.id==='string'&&/^[a-z0-9_-]{1,40}$/.test(p.id)&&typeof p.nombre==='string'&&p.nombre.length<=60&&Array.isArray(p.fases)&&p.fases.length>=1&&p.fases.length<=12&&p.fases.every(x=>Array.isArray(x)&&typeof x[0]==='string'&&/^[a-z0-9_]{1,40}$/.test(x[0])&&typeof x[1]==='string'&&x[1].length<=40))}
+let PROCS=[];try{const x=JSON.parse(localStorage.getItem(PK)||'null');if(Array.isArray(x))PROCS=x.filter(validProc)}catch(e){}
+if(!PROCS.some(p=>p.id==='carros'))PROCS.unshift(JSON.parse(JSON.stringify(DEF)));
+function saveProcs(){try{localStorage.setItem(PK,JSON.stringify(PROCS))}catch(e){}}
+let PROC=null,PH=[],NP=0,GP=[];
 let cur=null;
 const pad=(n,l=2)=>String(n).padStart(l,'0');
 function fmt(ms){if(ms==null||isNaN(ms))return'—';const s=ms/1000,m=Math.floor(s/60),h=Math.floor(m/60);const r=(s%60).toFixed(1).padStart(4,'0');return h?`${h}:${pad(m%60)}:${r}`:`${pad(m)}:${r}`}
@@ -161,9 +187,20 @@ function msg(t){$('msg').textContent=t||''}
 function saveCur(){try{cur?localStorage.setItem(KEY,JSON.stringify(cur)):localStorage.removeItem(KEY)}catch(e){}}
 try{const c=JSON.parse(localStorage.getItem(KEY)||'null');if(c&&c.v===2&&c.code&&Array.isArray(c.marks)&&c.marks.length)cur=c}catch(e){}
 
-$('phs').innerHTML=PH.map((p,i)=>`<div class="ph k${i}" id="ph${i}"><small>${p.n}</small><strong id="t${i}">—</strong><em id="h${i}"></em></div>`).join('');
-$('sum').innerHTML=PH.map((p,i)=>`<div class="k${i}"><small>Prom. ${p.n.toLowerCase()}</small><strong id="a${i}">—</strong></div>`).join('')+'<div class="k4" style="color:#fff"><small>Prom. ciclo neto · <span id="n">0</span></small><strong id="at">—</strong></div><div class="pz2"><small>Prom. pausas</small><strong id="ap">—</strong></div><div class="k1"><small>Vel. prom. traslado lleno</small><strong id="v1">—</strong></div><div class="k3"><small>Vel. prom. traslado vacío</small><strong id="v3">—</strong></div>';
-$('th').innerHTML='<th>Código</th><th>Fecha</th><th>Equipo</th><th>Pivote</th>'+PH.map(p=>`<th>${p.n}</th>`).join('')+'<th>Fin</th><th>Pausas</th><th>Total neto</th><th></th>';
+function fillProcSel(){$('proc').innerHTML=PROCS.map(p=>`<option value="${esc(p.id)}">${esc(p.nombre)}</option>`).join('');$('proc').value=PROC.id}
+function buildUI(){
+  $('phs').innerHTML=PH.map((p,i)=>`<div class="ph k${i%5}" id="ph${i}"><small>${esc(p.n)}</small><strong id="t${i}">—</strong><em id="h${i}"></em></div>`).join('');
+  $('sum').innerHTML=PH.map((p,i)=>`<div class="k${i%5}"><small>Prom. ${esc(p.n.toLowerCase())}</small><strong id="a${i}">—</strong></div>`).join('')+'<div style="color:#fff"><small>Prom. ciclo neto · <span id="n">0</span></small><strong id="at">—</strong></div><div class="pz2"><small>Prom. pausas</small><strong id="ap">—</strong></div>'+GP.map(i=>`<div class="k${i%5}"><small>Vel. prom. ${esc(PH[i].n.toLowerCase())}</small><strong id="v${i}">—</strong></div>`).join('');
+  $('th').innerHTML='<th>Código</th><th>Fecha</th><th>Equipo</th>'+(PROC.piv?'<th>Pivote</th>':'')+PH.map(p=>`<th>${esc(p.n)}</th>`).join('')+'<th>Fin</th><th>Pausas</th><th>Total neto</th><th></th>';
+  $('pvwrap').hidden=!PROC.piv;fillProcSel();
+}
+function setProc(id,full){
+  PROC=PROCS.find(p=>p.id===id)||PROCS[0];PH=PROC.fases.map(x=>({f:x[0],n:x[1],g:!!x[2]}));NP=PH.length;GP=PH.map((p,i)=>p.g?i:-1).filter(i=>i>=0);
+  try{localStorage.setItem(PSK,PROC.id)}catch(e){}
+  buildUI();if(full){paint();render()}
+}
+let _ps=null;try{_ps=localStorage.getItem(PSK)}catch(e){}
+setProc((cur&&cur.proc)||_ps||'carros',false);
 
 const MOT=['Comida','Baño','Falla mecánica','Esperando orden','Otro'];
 $('chipb').innerHTML=MOT.map(m=>`<button data-m="${m}">${m}</button>`).join('')+'<button class="x" data-m="">Cancelar</button>';
@@ -171,9 +208,10 @@ function pauseMs(c,i,now){let t=0;for(const p of c.pauses||[])if(p.fase===i)t+=p
 function netMs(c,i,now){const m=c.marks;if(m[i]==null)return null;return (m[i+1]??now)-m[i]-pauseMs(c,i,now)}
 function paint(){
   const now=Date.now(),g=$('go'),big=$('big');
+  for(const id of ['proc','pnew','pedit','pdup'])$(id).disabled=!!cur;
   if(!cur){$('code').textContent='Sin ciclo activo';$('phase').textContent='Toca Iniciar para empezar';big.textContent='00:00.0';big.classList.remove('pz');
     PH.forEach((p,i)=>{$('t'+i).textContent='—';$('h'+i).textContent='';$('ph'+i).classList.remove('on')});
-    g.className='';g.textContent='▶ Iniciar llenado';$('cancel').hidden=true;$('pause').hidden=true;$('chips').hidden=true;gpsLine();return}
+    g.className='';g.textContent='▶ Iniciar '+PH[0].n.toLowerCase();$('cancel').hidden=true;$('pause').hidden=true;$('chips').hidden=true;gpsLine();return}
   const m=cur.marks,i=m.length-1,pz=cur.paused;
   $('code').textContent=cur.code;
   const ph=$('phase');ph.innerHTML='';const sm=document.createElement('small');
@@ -184,10 +222,9 @@ function paint(){
   PH.forEach((p,j)=>{$('t'+j).textContent=m[j]==null?'—':fmt(netMs(cur,j,now));const pm=m[j]==null?0:pauseMs(cur,j,now);
     $('h'+j).textContent=(m[j]?hhmmss(m[j]):'')+(pm?' · ⏸ '+fmt(pm):'');$('ph'+j).classList.toggle('on',j===i)});
   if(pz){g.className='res';g.textContent='▶ Reanudar '+PH[pz.fase].n}
-  else if(i<NP-1){g.className='b'+(i+1);g.textContent='→ '+PH[i+1].n}else{g.className='fin';g.textContent='■ Finalizar y guardar'}
+  else if(i<NP-1){g.className='b'+((i+1)%5);g.textContent='→ '+PH[i+1].n}else{g.className='fin';g.textContent='■ Finalizar y guardar'}
   $('cancel').hidden=false;$('pause').hidden=!!pz||!$('chips').hidden;gpsLine();
 }
-const GP=[1,3];
 let PIV=null;
 const UP0=[Math.sin(8.31*Math.PI/180),Math.cos(8.31*Math.PI/180)];
 function locate(la,lo){if(!PIV.length)return null;let best=null;for(const p of PIV){const dN=(la-p[1])*110574,dE=(lo-p[2])*111320*Math.cos(p[1]*Math.PI/180),d=Math.hypot(dE,dN);if(!best||d<best.d)best={p,d,dE,dN}}
@@ -220,7 +257,7 @@ function showPiv(){
   el.textContent=cur&&cur.marks.length===1?'El pivote se detecta solo con el GPS durante el llenado':'';
 }
 function autoPiv(la,lo,acc){
-  if(!cur||acc>50||(cur.piv&&cur.piv.src==='manual'))return;
+  if(!PROC.piv||!cur||acc>50||(cur.piv&&cur.piv.src==='manual'))return;
   const l=locate(la,lo);if(l&&l.dentro){if(!cur.piv||cur.piv.n!==l.n||cur.piv.q!==l.q){cur.piv={n:l.n,q:l.q,src:'gps'};gps.dirty=true}}
 }
 function pickPiv(){const n=+$('pv').value||null,q=+$('cu').value||null;const v=n||q?{n,q,src:'manual'}:null;
@@ -238,7 +275,7 @@ function gpsStop(){if(gps.watch!=null){try{navigator.geolocation.clearWatch(gps.
 function onPos(p){
   const c=p.coords;gps.err='';gps.last={la:c.latitude,lo:c.longitude,t:Date.now(),a:c.accuracy};
   if(!cur)return;const i=cur.marks.length-1;
-  if(i===0)autoPiv(c.latitude,c.longitude,c.accuracy);
+  if(i===0&&PROC.piv)autoPiv(c.latitude,c.longitude,c.accuracy);
   if(!GP.includes(i)||c.accuracy>40)return;
   cur.gps=cur.gps||{};const arr=cur.gps[i]=cur.gps[i]||[];
   const pt=[+c.latitude.toFixed(6),+c.longitude.toFixed(6),Date.now(),Math.round(c.accuracy),cur.paused?1:0,c.speed==null||isNaN(c.speed)?null:+c.speed.toFixed(2)];
@@ -270,6 +307,52 @@ function gpsLine(){
     el.innerHTML='';const b=document.createElement('b');b.textContent=st?`${st.km.toFixed(2)} km · ${st.vel??'—'} km/h`:'midiendo recorrido…';el.append('GPS ',b,' · '+acc)}
   else el.textContent='GPS listo '+acc+' · mide en los traslados';
 }
+let ed=null;
+const RES=['total','pausa','neto','hora','fin','inicio','ruta','pt','h','proceso','fases','codigo','equipo','pivote','cuadrante','descarga','fin_llenado','motivos'];
+function slugify(n,used){let s=String(n).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_+|_+$/g,'').slice(0,30)||'fase';if(RES.includes(s))s+='_f';let t=s,k=2;while(used.has(t))t=s+'_'+k++;used.add(t);return t}
+function drawEd(){$('pef').innerHTML=ed.fases.map((x,i)=>`<div class="fr"><span class="fn">${i+1}</span><input type="text" maxlength="40" value="${esc(x[1])}" aria-label="Nombre de la fase ${i+1}"><label class="gp"><input type="checkbox"${x[2]?' checked':''}> GPS</label><button class="ghost" data-a="up" data-i="${i}" aria-label="Subir fase">↑</button><button class="ghost" data-a="dn" data-i="${i}" aria-label="Bajar fase">↓</button><button class="ghost" data-a="rm" data-i="${i}" aria-label="Quitar fase">✕</button></div>`).join('')}
+function readEd(){document.querySelectorAll('#pef .fr').forEach((row,i)=>{ed.fases[i][1]=row.querySelector('input[type=text]').value;ed.fases[i][2]=row.querySelector('input[type=checkbox]').checked?1:0})}
+function openEd(mode){
+  if(cur){msg('Termina o cancela el ciclo antes de cambiar de proceso.');return}
+  const base=mode==='new'?{fases:[['','Fase 1',0],['','Fase 2',0]],piv:0}:PROC;
+  ed={mode,id:mode==='edit'?PROC.id:null,fases:base.fases.map(x=>[mode==='new'?'':x[0],x[1],x[2]?1:0]),delArm:false};
+  $('pet').textContent=mode==='edit'?'Editar proceso':mode==='dup'?'Duplicar proceso':'Nuevo proceso';
+  $('pen').value=mode==='edit'?PROC.nombre:mode==='dup'?(PROC.nombre+' (copia)').slice(0,60):'';
+  $('pepiv').checked=!!base.piv;$('pedel').hidden=mode!=='edit'||PROC.id==='carros';$('pedel').textContent='Eliminar proceso';$('pemsg').textContent='';
+  drawEd();$('pe').hidden=false;$('pen').focus();
+}
+function closeEd(){$('pe').hidden=true;ed=null}
+$('pnew').addEventListener('click',()=>openEd('new'));
+$('pedit').addEventListener('click',()=>openEd('edit'));
+$('pdup').addEventListener('click',()=>openEd('dup'));
+$('pex').addEventListener('click',closeEd);
+$('pe').addEventListener('click',e=>{if(e.target===$('pe'))closeEd()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('pe').hidden)closeEd()});
+$('pef').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;readEd();const i=+b.dataset.i,a=b.dataset.a,F=ed.fases;
+  if(a==='up'&&i>0)[F[i-1],F[i]]=[F[i],F[i-1]];
+  if(a==='dn'&&i<F.length-1)[F[i+1],F[i]]=[F[i],F[i+1]];
+  if(a==='rm'){if(F.length<=1){$('pemsg').textContent='El proceso necesita al menos una fase.';return}F.splice(i,1)}
+  drawEd()});
+$('peadd').addEventListener('click',()=>{readEd();if(ed.fases.length>=12){$('pemsg').textContent='Máximo 12 fases.';return}ed.fases.push(['','Fase '+(ed.fases.length+1),0]);drawEd();const ins=$('pef').querySelectorAll('input[type=text]');const l=ins[ins.length-1];l.focus();l.select()});
+$('pesave').addEventListener('click',()=>{
+  readEd();const nombre=$('pen').value.trim().slice(0,60);
+  if(!nombre){$('pemsg').textContent='Ponle un nombre al proceso.';$('pen').focus();return}
+  if(ed.fases.some(x=>!x[1].trim())){$('pemsg').textContent='Todas las fases necesitan nombre.';return}
+  if(PROCS.some(p=>p.nombre.toLowerCase()===nombre.toLowerCase()&&p.id!==ed.id)){$('pemsg').textContent='Ya existe un proceso con ese nombre.';return}
+  const used=new Set(ed.fases.map(x=>x[0]).filter(Boolean));const seen=new Set();
+  const fases=ed.fases.map(x=>{const n=x[1].trim().slice(0,40);let f=x[0];if(f&&!seen.has(f)){seen.add(f)}else{f=slugify(n,used);seen.add(f)}return [f,n,x[2]?1:0]});
+  const piv=$('pepiv').checked?1:0;let id=ed.id;
+  if(id){const p=PROCS.find(x=>x.id===id);p.nombre=nombre;p.fases=fases;p.piv=piv}
+  else{id=slugify(nombre,new Set(PROCS.map(p=>p.id))).replace(/_/g,'-');PROCS.push({id,nombre,fases,piv})}
+  saveProcs();closeEd();setProc(id,true);msg('✓ Proceso "'+nombre+'" guardado.');
+});
+$('pedel').addEventListener('click',()=>{
+  if(!ed||!ed.id||ed.id==='carros')return;
+  if(store.all().some(r=>r.proceso===ed.id)){$('pemsg').textContent='Este proceso tiene registros guardados: bórralos o expórtalos primero.';return}
+  if(!ed.delArm){ed.delArm=true;$('pedel').textContent='¿Seguro? Toca otra vez';return}
+  const nm=PROC.nombre;PROCS=PROCS.filter(p=>p.id!==ed.id);saveProcs();closeEd();setProc('carros',true);msg('Proceso "'+nm+'" eliminado.');
+});
+$('proc').addEventListener('change',()=>{if(cur){$('proc').value=PROC.id;return}setProc($('proc').value,true);msg('')});
 let pendPause=null;
 $('pause').addEventListener('click',()=>{if(!cur||cur.paused)return;pendPause=Date.now();$('chips').hidden=false;paint()});
 $('chipb').addEventListener('click',e=>{
@@ -290,6 +373,8 @@ function buildRec(c,end){
     if(st){r[f+'_km']=st.km;r[f+'_vel_kmh']=st.vel;r[f+'_vel_max_kmh']=st.vmax;r[f+'_detenido_ms']=st.stop;r[f+'_detenido_s']=+(st.stop/1000).toFixed(1);
       const pts=c.gps[i],rt=[];for(const q of pts){const l=rt[rt.length-1];if(!l||hav(l,q)>=15)rt.push(q)}
       r['ruta_'+f]=rt.map((q,k)=>{let v='';if(k){const a=rt[k-1],dt=(q[2]-a[2])/1000;if(dt>0){const x=hav(a,q)/dt*3.6;if(x<=80)v=Math.round(x)}}return q[0]+','+q[1]+(v===''?'':','+v)}).join(';')}});
+  r.proceso=PROC.id;r.proceso_nombre=PROC.nombre;r.fases=PH.map(p=>[p.f,p.n,p.g?1:0]);
+  for(const [k,pp] of Object.entries(c.pts||{}))if(PH[k]&&pp)r['pt_'+PH[k].f]=pp[0]+','+pp[1];
   if(c.pfl){r.fin_llenado_lat=c.pfl[0];r.fin_llenado_lon=c.pfl[1]}
   if(c.pdesc){r.descarga_lat=c.pdesc[0];r.descarga_lon=c.pdesc[1]}
   if(c.piv&&(c.piv.n||c.piv.q)){r.pivote=c.piv.n||null;r.cuadrante=c.piv.q||null;r.pivote_origen=c.piv.src}
@@ -301,11 +386,13 @@ $('go').addEventListener('click',()=>{
   const now=Date.now();
   $('chips').hidden=true;pendPause=null;
   if(cur&&cur.paused){cur.pauses=[...(cur.pauses||[]),{...cur.paused,fin:now}];msg('Pausa de '+fmt(now-cur.paused.ini)+' ('+cur.paused.motivo+') registrada.');cur.paused=null;saveCur();paint();return}
-  if(!cur){cur={v:2,code:makeCode(new Date(now)),marks:[now],pauses:[],piv:prePiv};prePiv=null;msg('');gpsStart();wakeOn();if(gps.last)autoPiv(gps.last.la,gps.last.lo,gps.last.a)}
+  if(!cur){cur={v:2,proc:PROC.id,code:makeCode(new Date(now)),marks:[now],pauses:[],piv:PROC.piv?prePiv:null,pts:{}};prePiv=null;msg('');if(PROC.piv||GP.length)gpsStart();wakeOn();
+    if(gps.last){autoPiv(gps.last.la,gps.last.lo,gps.last.a);if(now-gps.last.t<60000&&gps.last.a<=50)cur.pts[0]=[+gps.last.la.toFixed(6),+gps.last.lo.toFixed(6)]}}
   else if(cur.marks.length<NP){cur.marks.push(now);
     const fresh=gps.last&&now-gps.last.t<60000&&gps.last.a<=50;
-    if(cur.marks.length===2&&fresh){cur.pfl=[+gps.last.la.toFixed(6),+gps.last.lo.toFixed(6)];autoPiv(gps.last.la,gps.last.lo,gps.last.a)}
-    if(cur.marks.length===3&&fresh)cur.pdesc=[+gps.last.la.toFixed(6),+gps.last.lo.toFixed(6)];
+    if(fresh){cur.pts=cur.pts||{};cur.pts[cur.marks.length-1]=[+gps.last.la.toFixed(6),+gps.last.lo.toFixed(6)]}
+    if(cur.marks.length===2&&fresh){if(PROC.id==='carros')cur.pfl=[+gps.last.la.toFixed(6),+gps.last.lo.toFixed(6)];autoPiv(gps.last.la,gps.last.lo,gps.last.a)}
+    if(cur.marks.length===3&&fresh&&PROC.id==='carros')cur.pdesc=[+gps.last.la.toFixed(6),+gps.last.lo.toFixed(6)];
     const i=cur.marks.length-1;if(GP.includes(i)&&gps.last&&now-gps.last.t<10000&&gps.last.a<=40){cur.gps=cur.gps||{};cur.gps[i]=[[+gps.last.la.toFixed(6),+gps.last.lo.toFixed(6),now,Math.round(gps.last.a),0]]}}
   else{const rec=buildRec(cur,now);if(store.add(rec)){cur=null;saveCur();gpsStop();wakeOff()}paint();render();return}
   saveCur();paint();
@@ -318,15 +405,21 @@ $('cancel').addEventListener('click',()=>{
 });
 
 function avg2(a,f){const v=a.map(f).filter(x=>x!=null&&!isNaN(x));return v.length?v.reduce((s,x)=>s+ +x,0)/v.length:null}
+function recFases(r){if(Array.isArray(r.fases)&&r.fases.length)return r.fases;const p=PROCS.find(x=>x.id===(r.proceso||'carros'));return p?p.fases:DEF.fases}
+function hasRoute(r){return recFases(r).some(x=>x[2]&&r['ruta_'+x[0]])||!!(r.ruta_traslado||r.ruta_traslado_vacio)}
+function ensureProcs(list){let ch=false;for(const r of list){const id=r.proceso;if(!id||PROCS.some(p=>p.id===id))continue;
+  const np={id,nombre:String(r.proceso_nombre||id).slice(0,60),piv:0,fases:Array.isArray(r.fases)?r.fases.map(x=>[String(x[0]),String(x[1]).slice(0,40),x[2]?1:0]):[]};if(validProc(np)){PROCS.push(np);ch=true}}
+  if(ch){saveProcs();fillProcSel()}}
 function render(){
-  const all=store.all();
+  ensureProcs(store.all());
+  const all=store.all().filter(r=>(r.proceso||'carros')===PROC.id);
   $('empty').hidden=all.length>0;$('n').textContent=all.length;
-  $('rows').innerHTML=all.map(r=>`<tr><td><b>${esc(r.codigo)}</b>${r._p?' <span class="pd">⏳ pendiente</span>':''}</td><td>${esc(localDate(r.inicio))}</td><td>${esc(r.equipo||'')}</td><td>${r.pivote!=null&&r.pivote!==''?esc('P'+r.pivote+(r.cuadrante?' · C'+r.cuadrante:'')):''}<small>${esc(r.pivote_origen==='gps'?'GPS':r.pivote_origen==='manual'?'manual':'')}</small></td>`+
+  $('rows').innerHTML=all.map(r=>`<tr><td><b>${esc(r.codigo)}</b>${r._p?' <span class="pd">⏳ pendiente</span>':''}</td><td>${esc(localDate(r.inicio))}</td><td>${esc(r.equipo||'')}</td>`+(PROC.piv?`<td>${r.pivote!=null&&r.pivote!==''?esc('P'+r.pivote+(r.cuadrante?' · C'+r.cuadrante:'')):''}<small>${esc(r.pivote_origen==='gps'?'GPS':r.pivote_origen==='manual'?'manual':'')}</small></td>`:'')+
     PH.map(p=>`<td>${fmt(r[p.f+'_ms'])}<small>${esc(r['h_'+p.f]||'')}${r[p.f+'_pausa_ms']?' · ⏸ '+fmt(r[p.f+'_pausa_ms']):''}${r[p.f+'_km']!=null?` · ${(+r[p.f+'_km']).toFixed(2)} km · ${r[p.f+'_vel_kmh']??'—'} km/h`:''}</small></td>`).join('')+
-    `<td>${esc(r.hora_fin||hhmmss(r.fin))}</td><td>${r.pausa_ms?`<span class="pz2">${fmt(r.pausa_ms)}</span><small>${esc((r.pausas||[]).map(p=>p.motivo).join(', ')||r.motivos_pausa||'')}</small>`:'—'}</td><td><b>${fmt(r.neto_ms??r.total_ms)}</b>${r.pausa_ms?`<small>con pausas ${fmt(r.total_ms)}</small>`:''}</td><td>${r.ruta_traslado||r.ruta_traslado_vacio?`<button class="mapbtn" data-map="${esc(r.codigo)}">Mapa</button> `:''}<button data-del="${esc(r.codigo)}">Borrar</button></td></tr>`).join('');
+    `<td>${esc(r.hora_fin||hhmmss(r.fin))}</td><td>${r.pausa_ms?`<span class="pz2">${fmt(r.pausa_ms)}</span><small>${esc((r.pausas||[]).map(p=>p.motivo).join(', ')||r.motivos_pausa||'')}</small>`:'—'}</td><td><b>${fmt(r.neto_ms??r.total_ms)}</b>${r.pausa_ms?`<small>con pausas ${fmt(r.total_ms)}</small>`:''}</td><td>${hasRoute(r)?`<button class="mapbtn" data-map="${esc(r.codigo)}">Mapa</button> `:''}<button data-del="${esc(r.codigo)}">Borrar</button></td></tr>`).join('');
   const avg=k=>{const v=all.filter(r=>r[k]!=null&&r[k]!=='');return v.length?v.reduce((a,r)=>a+(+r[k]||0),0)/v.length:null};
   PH.forEach((p,i)=>$('a'+i).textContent=fmt(avg(p.f+'_ms')));$('at').textContent=fmt(avg2(all,r=>r.neto_ms??r.total_ms));$('ap').textContent=fmt(avg2(all,r=>r.pausa_ms||0));
-  for(const [id,f] of [['v1','traslado'],['v3','traslado_vacio']]){const v=avg2(all,r=>r[f+'_vel_kmh']);$(id).textContent=v==null?'—':v.toFixed(1)+' km/h'}
+  GP.forEach(i=>{const v=avg2(all,r=>r[PH[i].f+'_vel_kmh']);$('v'+i).textContent=v==null?'—':v.toFixed(1)+' km/h'});
   store.after&&store.after();
 }
 const VC=[[5,'#e63946'],[15,'#f4a261'],[25,'#ffd166'],[35,'#2ec27e'],[1e9,'#4da3ff']];
@@ -334,9 +427,10 @@ function vcol(v){if(v==null||isNaN(v))return '#9aa8bd';for(const [m,c] of VC)if(
 function parseRuta(t){if(typeof t!=='string'||!t)return[];return t.split(';').map(x=>x.split(',').map(Number)).filter(a=>a.length>=2&&isFinite(a[0])&&isFinite(a[1])&&Math.abs(a[0])<=90&&Math.abs(a[1])<=180).map(a=>[a[0],a[1],a.length>2&&isFinite(a[2])?a[2]:null])}
 let mvRec=null;
 function drawMap(r){
-  const R1=parseRuta(r.ruta_traslado),R3=parseRuta(r.ruta_traslado_vacio);
+  const RS=routesOf(r),R1=RS[0]?RS[0].R:[];
   const pf=r.fin_llenado_lat!=null?[+r.fin_llenado_lat,+r.fin_llenado_lon]:null,pd=r.descarga_lat!=null?[+r.descarga_lat,+r.descarga_lon]:null;
-  const all=[...R1,...R3,...(pf?[pf]:[]),...(pd?[pd]:[])];if(!all.length)return '<p>Sin datos de GPS en este ciclo.</p>';
+  const PTS=pf||pd?[]:recFases(r).map(x=>{const t=r['pt_'+x[0]];if(!t)return null;const a=String(t).split(',').map(Number);return a.length===2&&isFinite(a[0])&&isFinite(a[1])?{p:a,n:x[1]}:null}).filter(Boolean);
+  const all=[...RS.flatMap(s=>s.R),...(pf?[pf]:[]),...(pd?[pd]:[]),...PTS.map(o=>o.p)];if(!all.length)return '<p>Sin datos de GPS en este ciclo.</p>';
   let la0=Math.min(...all.map(p=>p[0])),la1=Math.max(...all.map(p=>p[0])),lo0=Math.min(...all.map(p=>p[1])),lo1=Math.max(...all.map(p=>p[1]));
   const cl=Math.cos((la0+la1)/2*Math.PI/180),MX=111320*cl,MY=110574;
   let w=(lo1-lo0)*MX,h=(la1-la0)*MY;const pad=Math.max(150,Math.max(w,h)*.12);
@@ -348,26 +442,32 @@ function drawMap(r){
   for(const p of PIV){const x=X(p[2]),y=Y(p[1]),rr=550*sc;if(x<-rr||x>W+rr||y<-rr||y>H+rr)continue;
     g+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${rr.toFixed(1)}" fill="#14324f" stroke="#2c5680" stroke-width="1.5"/><text x="${x.toFixed(1)}" y="${(y+5).toFixed(1)}" text-anchor="middle" font-size="${Math.max(11,Math.min(22,rr/4)).toFixed(0)}" fill="#6f93b8">${+p[0]}</text>`}
   const seg=(R,dash,wd)=>{let o='';for(let i=1;i<R.length;i++){const a=R[i-1],b=R[i];o+=`<line x1="${X(a[1]).toFixed(1)}" y1="${Y(a[0]).toFixed(1)}" x2="${X(b[1]).toFixed(1)}" y2="${Y(b[0]).toFixed(1)}" stroke="${vcol(b[2])}" stroke-width="${wd}" stroke-linecap="round"${dash?' stroke-dasharray="9 7"':''}/>`}return o};
-  g+=seg(R3,true,4)+seg(R1,false,6);
+  for(let j=RS.length-1;j>=0;j--)g+=seg(RS[j].R,RS[j].dash,RS[j].dash?4:6);
   const mk=(p,c,t)=>p?`<circle cx="${X(p[1]).toFixed(1)}" cy="${Y(p[0]).toFixed(1)}" r="8" fill="${c}" stroke="#fff" stroke-width="2"/><text x="${(X(p[1])+12).toFixed(1)}" y="${(Y(p[0])+4).toFixed(1)}" font-size="13" fill="#fff" stroke="#0b1e33" stroke-width="3" paint-order="stroke">${t}</text>`:'';
-  g+=mk(pf||R1[0],'#b48cff','Fin llenado')+mk(pd||R1[R1.length-1],'#ff5c8a','Descarga');
+  if(pf||pd)g+=mk(pf||R1[0],'#b48cff','Fin llenado')+mk(pd||R1[R1.length-1],'#ff5c8a','Descarga');
+  else if(PTS.length)PTS.forEach((o,j)=>{g+=mk(o.p,['#b48cff','#8fd3ff','#ff5c8a','#e9eef5','#ffc94d'][j%5],esc(o.n))});
+  else if(R1.length)g+=mk(R1[0],'#b48cff','Inicio')+mk(R1[R1.length-1],'#ff5c8a','Fin');
   const m=[100,200,500,1000,2000].find(v=>v*sc>=60)||2000,bl=m*sc;
   g+=`<line x1="16" y1="${H-18}" x2="${16+bl}" y2="${H-18}" stroke="#fff" stroke-width="3"/><text x="16" y="${H-26}" font-size="12" fill="#fff">${m>=1000?m/1000+' km':m+' m'}</text>`;
   g+=`<text x="${W-14}" y="22" text-anchor="end" font-size="13" fill="#fff">${esc(r.codigo)}${r.pivote?' · P'+(+r.pivote)+(r.cuadrante?' C'+(+r.cuadrante):''):''}</text></svg>`;
   return g;
 }
-function routeStats(R,r,f){
+function routesOf(r){const out=[];let j=0;for(const x of recFases(r)){if(!x[2])continue;const R=parseRuta(r['ruta_'+x[0]]);out.push({f:x[0],n:x[1],R,dash:j%2===1});j++}
+  if(!out.length){for(const [f,n,d] of [['traslado','Traslado lleno',0],['traslado_vacio','Traslado vacío',1]])if(r['ruta_'+f])out.push({f,n,R:parseRuta(r['ruta_'+f]),dash:!!d})}
+  return out}
+function routeStats(R,r,f,nm){
   if(r[f+'_km']==null&&R.length<2)return '';
   const bins=VC.map(()=>0);let tot=0;for(let i=1;i<R.length;i++){const d=hav(R[i-1],R[i]);tot+=d;const v=R[i][2];if(v==null)continue;bins[VC.findIndex(([m])=>v<m)]+=d}
   const sum=bins.reduce((a,b)=>a+b,0);
   const bar=sum?'<div class="bar">'+bins.map((b,i)=>b?`<span style="width:${(b/sum*100).toFixed(1)}%;background:${VC[i][1]}"></span>`:'').join('')+'</div><p>'+bins.map((b,i)=>b?`${['<5','5–15','15–25','25–35','>35'][i]} km/h: ${(b/sum*100).toFixed(0)}%`:'').filter(Boolean).join(' · ')+' del recorrido</p>':'';
-  return `<h4>${f==='traslado'?'Traslado lleno':'Traslado vacío'}</h4><p>${r[f+'_km']!=null?(+r[f+'_km']).toFixed(2)+' km':'—'} · ${fmt(r[f+'_ms'])} · prom. ${r[f+'_vel_kmh']??'—'} km/h · máx. ${r[f+'_vel_max_kmh']??'—'} km/h${r[f+'_detenido_ms']?' · detenido '+fmt(r[f+'_detenido_ms']):''}</p>${bar}`;
+  return `<h4>${esc(nm)}</h4><p>${r[f+'_km']!=null?(+r[f+'_km']).toFixed(2)+' km':'—'} · ${fmt(r[f+'_ms'])} · prom. ${r[f+'_vel_kmh']??'—'} km/h · máx. ${r[f+'_vel_max_kmh']??'—'} km/h${r[f+'_detenido_ms']?' · detenido '+fmt(r[f+'_detenido_ms']):''}</p>${bar}`;
 }
 function openMap(id){
   const r=store.all().find(x=>x.codigo===id);if(!r)return;mvRec=r;
   $('mvt').textContent='Recorrido '+r.codigo+' · '+localDate(r.inicio);
   $('mvsvg').innerHTML=drawMap(r);
-  $('mvst').className='rs';$('mvst').innerHTML=routeStats(parseRuta(r.ruta_traslado),r,'traslado')+routeStats(parseRuta(r.ruta_traslado_vacio),r,'traslado_vacio');
+  const RS=routesOf(r);$('lgr').innerHTML=RS.map(s=>`<span><b>${s.dash?'┅':'━'}</b> ${esc(s.n)}</span>`).join(' ');
+  $('mvst').className='rs';$('mvst').innerHTML=RS.map(s=>routeStats(s.R,r,s.f,s.n)).join('');
   $('mv').hidden=false;$('mvx').focus();
 }
 function closeMap(){$('mv').hidden=true;mvRec=null}
@@ -389,12 +489,22 @@ $('rows').addEventListener('click',e=>{
 });
 
 function toCSV(){
-  const h=['codigo','fecha','equipo','pivote','cuadrante','pivote_origen',...PH.flatMap(p=>[p.f+'_hora_inicio',p.f+'_s',p.f+'_pausa_s']),'hora_fin','pausa_total_s','motivos_pausa','total_neto_s','total_s',...['traslado','traslado_vacio'].flatMap(f=>[f+'_km',f+'_vel_prom_kmh',f+'_vel_max_kmh',f+'_detenido_s']),'fin_llenado_lat','fin_llenado_lon','descarga_lat','descarga_lon','ruta_traslado','ruta_traslado_vacio','inicio_ms','fin_ms'];
+  const gpf=PH.filter(p=>p.g).map(p=>p.f),fs=PH.map(p=>p.f+':'+p.n.replace(/[:|,;"]/g,' ')+':'+(p.g?1:0)).join('|');
+  const cols=[['codigo',r=>r.codigo],['fecha',r=>localDate(r.inicio)],['proceso',()=>PROC.id],['proceso_nombre',()=>PROC.nombre],['fases',()=>fs],['equipo',r=>r.equipo]];
+  if(PROC.piv)cols.push(['pivote',r=>r.pivote??''],['cuadrante',r=>r.cuadrante??''],['pivote_origen',r=>r.pivote_origen??'']);
+  PH.forEach(p=>cols.push([p.f+'_hora_inicio',r=>r['h_'+p.f]||''],[p.f+'_s',r=>sec(r[p.f+'_ms'])],[p.f+'_pausa_s',r=>sec(r[p.f+'_pausa_ms']??0)]));
+  cols.push(['hora_fin',r=>r.hora_fin||hhmmss(r.fin)],['pausa_total_s',r=>sec(r.pausa_ms??0)],['motivos_pausa',r=>r.motivos_pausa||''],['total_neto_s',r=>sec(r.neto_ms??r.total_ms)],['total_s',r=>sec(r.total_ms)]);
+  gpf.forEach(f=>cols.push([f+'_km',r=>r[f+'_km']??''],[f+'_vel_prom_kmh',r=>r[f+'_vel_kmh']??''],[f+'_vel_max_kmh',r=>r[f+'_vel_max_kmh']??''],[f+'_detenido_s',r=>r[f+'_detenido_s']??'']));
+  PH.forEach(p=>cols.push([p.f+'_punto_inicio',r=>r['pt_'+p.f]||'']));
+  if(PROC.id==='carros')cols.push(['fin_llenado_lat',r=>r.fin_llenado_lat??''],['fin_llenado_lon',r=>r.fin_llenado_lon??''],['descarga_lat',r=>r.descarga_lat??''],['descarga_lon',r=>r.descarga_lon??'']);
+  gpf.forEach(f=>cols.push(['ruta_'+f,r=>r['ruta_'+f]??'']));
+  cols.push(['inicio_ms',r=>r.inicio],['fin_ms',r=>r.fin]);
   const q=v=>{v=String(v??'');return /[",;\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
-  return [h.join(','),...[...store.all()].sort((x,y)=>x.inicio-y.inicio).map(r=>[r.codigo,localDate(r.inicio),r.equipo,r.pivote??'',r.cuadrante??'',r.pivote_origen??'',...PH.flatMap(p=>[r['h_'+p.f]||'',sec(r[p.f+'_ms']),sec(r[p.f+'_pausa_ms']??0)]),r.hora_fin||hhmmss(r.fin),sec(r.pausa_ms??0),r.motivos_pausa||'',sec(r.neto_ms??r.total_ms),sec(r.total_ms),...['traslado','traslado_vacio'].flatMap(f=>[r[f+'_km']??'',r[f+'_vel_kmh']??'',r[f+'_vel_max_kmh']??'',r[f+'_detenido_s']??'']),r.fin_llenado_lat??'',r.fin_llenado_lon??'',r.descarga_lat??'',r.descarga_lon??'',r.ruta_traslado??'',r.ruta_traslado_vacio??'',r.inicio,r.fin].map(q).join(','))].join('\n');
+  const rows=store.all().filter(r=>(r.proceso||'carros')===PROC.id).sort((x,y)=>x.inicio-y.inicio);
+  return [cols.map(c=>c[0]).join(','),...rows.map(r=>cols.map(c=>q(c[1](r))).join(','))].join('\n');
 }
 $('copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(toCSV());msg('Tabla copiada: pégala en Excel.')}catch(e){msg('No se pudo copiar.')}});
-function csvName(){const d=new Date();return `tiempos_${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}_${pad(d.getHours())}${pad(d.getMinutes())}.csv`}
+function csvName(){const d=new Date();return `tiempos_${PROC.id}_${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}_${pad(d.getHours())}${pad(d.getMinutes())}.csv`}
 
 
 const RK='tiempos-registros',BK='tiempos-ultimo-export';
@@ -413,7 +523,7 @@ const store={
 };
 function markExported(){try{localStorage.setItem(BK,String(Date.now()))}catch(e){}store.after()}
 $('csv').addEventListener('click',async()=>{
-  if(!recs.length){msg('No hay ciclos para exportar.');return}
+  if(!recs.some(r=>(r.proceso||'carros')===PROC.id)){msg('No hay ciclos de este proceso para exportar.');return}
   const name=csvName(),blob=new Blob(['﻿'+toCSV()],{type:'text/csv'});
   try{const f=new File([blob],name,{type:'text/csv'});
     if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:name});markExported();msg('CSV compartido.');return}

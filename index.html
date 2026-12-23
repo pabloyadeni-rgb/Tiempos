@@ -116,7 +116,7 @@ select{font:inherit;font-size:16px;min-height:44px;border-radius:12px;border:1px
 #xchb{display:flex;flex-wrap:wrap;gap:8px}#xchb button{background:transparent;color:var(--c4);border:1px solid var(--c4);font-weight:600;padding:0 14px}
 #xchb button.on{background:var(--c4);color:var(--bg)}#xchb button.x{color:var(--mut);border:1px dashed var(--mut);font-weight:400}
 #xtools button{flex:1 1 auto}.xmsg{min-height:22px;color:var(--c1);font-size:14px;margin-top:8px}
-#xmx,#lex{flex:none}.xsel select,.xsel input{flex:1 1 140px}.xd select{padding:4px 6px;font-size:14px;min-width:112px}.xd td,.xd th{padding:6px;font-size:14px}.xd h4{margin:18px 0 4px;font-size:16px}.xd p{margin:4px 0;font-size:14px;color:var(--mut)}.xd select{min-height:40px;width:100%}
+#xmx,#lex,#mvx{flex:none}.xsel select,.xsel input{flex:1 1 140px}.xd select{padding:4px 6px;font-size:14px;min-width:112px}.xd td,.xd th{padding:6px;font-size:14px}.xd h4{margin:18px 0 4px;font-size:16px}.xd p{margin:4px 0;font-size:14px;color:var(--mut)}.xd select{min-height:40px;width:100%}
 [hidden]{display:none!important}
 #msg{min-height:22px;color:var(--c1);font-size:14px;margin-top:8px}
 </style>
@@ -133,6 +133,7 @@ select{font:inherit;font-size:16px;min-height:44px;border-radius:12px;border:1px
 <div class="x2" id="x2" hidden><button id="xcu">CUCHARADA</button><button id="xtm">TIEMPO MUERTO</button></div>
 <div class="chips" id="xch" hidden><p id="xchp"></p><div id="xchb"></div><div class="row2" id="xadd" hidden><input id="xnew" maxlength="30" placeholder="Nuevo motivo" aria-label="Nuevo motivo" autocomplete="off"><button class="save" id="xok">Agregar</button></div></div>
 <div class="row2 xsel"><select id="l-maq" aria-label="Máquina"></select><select id="l-ope" aria-label="Operador"></select><select id="l-tra" aria-label="Tipo de trabajo"></select><select id="l-lug" aria-label="Lugar"></select><input id="xhi" inputmode="decimal" maxlength="12" placeholder="Horómetro inicial" aria-label="Horómetro inicial" autocomplete="off"><input id="xhf" inputmode="decimal" maxlength="12" placeholder="Horómetro final" aria-label="Horómetro final" autocomplete="off"></div>
+<div class="pvst" id="xubw"><span id="xubt"></span> <button class="lk" id="xub" type="button" hidden>Volver a tomarla</button></div>
 <div class="pvst"><button class="lk" id="lcar" type="button">Cargar listas desde un archivo</button><input type="file" id="lcaf" accept=".json,application/json,text/plain" hidden></div>
 <div class="row2" id="xtools" hidden><button class="ghost" id="xundo">↶ Deshacer</button><button class="ghost" id="xfin">■ Terminar y guardar</button><button class="ghost" id="xcan">Cancelar</button></div>
 <div class="xmsg" id="xmsg" role="status"></div>
@@ -280,11 +281,12 @@ function route(){
     $('vh').hidden=true;$('vt').hidden=false;window.scrollTo(0,0);
   }else{$('vt').hidden=true;$('vh').hidden=false;renderHome();window.scrollTo(0,0)}
 }
+const PVN=$('pvwrap').nextElementSibling;
 function buildUI(){
   const X=isX();$('nt').hidden=X;$('xt').hidden=!X;$('xpcsv').hidden=!X;
   if(X){$('phs').innerHTML='';$('sum').innerHTML='';$('th').innerHTML='<th>Código</th><th>Fecha</th><th>Equipo</th><th>Cucharadas</th><th>Ciclo neto prom.</th><th>Tiempo muerto</th><th>Efectividad</th><th>Duración</th><th></th>';
-    $('pvwrap').hidden=true;$('pname').textContent=PROC.nombre;$('flow').textContent='Toca CUCHARADA cada vez que bote la tierra y TIEMPO MUERTO cuando se detenga.';lFill();return}
-  $('empty').textContent='Aún no hay ciclos guardados.';
+    $('xt').insertBefore($('pvwrap'),$('xubw'));$('pvwrap').hidden=false;$('pname').textContent=PROC.nombre;$('flow').textContent='Toca CUCHARADA cada vez que bote la tierra y TIEMPO MUERTO cuando se detenga.';lFill();return}
+  $('empty').textContent='Aún no hay ciclos guardados.';$('nt').insertBefore($('pvwrap'),PVN);
   $('phs').innerHTML=PH.map((p,i)=>`<div class="ph k${i%5}" id="ph${i}"><small>${esc(p.n)}</small><strong id="t${i}">—</strong><em id="h${i}"></em></div>`).join('');
   $('sum').innerHTML=PH.map((p,i)=>`<div class="k${i%5}"><small>Prom. ${esc(p.n.toLowerCase())}</small><strong id="a${i}">—</strong></div>`).join('')+'<div style="color:#fff"><small>Prom. ciclo neto · <span id="n">0</span></small><strong id="at">—</strong></div><div class="pz2"><small>Prom. pausas</small><strong id="ap">—</strong></div>'+GP.map(i=>`<div class="k${i%5}"><small>Vel. prom. ${esc(PH[i].n.toLowerCase())}</small><strong id="v${i}">—</strong></div>`).join('');
   $('th').innerHTML='<th>Código</th><th>Fecha</th><th>Equipo</th>'+(PROC.piv?'<th>Pivote</th>':'')+PH.map(p=>`<th>${esc(p.n)}</th>`).join('')+'<th>Fin</th><th>Pausas</th><th>Total neto</th><th></th>';
@@ -312,9 +314,27 @@ function lNum(v){v=String(v??'').trim().replace(',','.');return /^\d{1,7}(\.\d+)
 function lRec(s){const o={};for(const k in LN)if(s[k]){const x=XL[k].find(y=>y.id===s[k].id)||s[k];o[LC[k]]=x.n;o[LC[k]+'_id']=x.id}
   const a=lNum(s.hi),b=lNum(s.hf);if(a!=null)o.horometro_ini=a;if(b!=null)o.horometro_fin=b;return o}
 function lImp(r,val){const o={};for(const k in LN){const c=LC[k],n=lNom(val(r,c)),i=val(r,c+'_id');if(n){o[c]=n;if(/^[\w-]{1,40}$/.test(i))o[c+'_id']=i}}
-  for(const c of ['horometro_ini','horometro_fin']){const v=lNum(val(r,c));if(v!=null)o[c]=v}return o}
-const LCOL=[...Object.values(LC).flatMap(c=>[c,c+'_id']),'horometro_ini','horometro_fin'];
-function lTxt(r){return [r.tipo_trabajo,r.lugar].filter(Boolean).join(' · ')}
+  for(const c of ['horometro_ini','horometro_fin']){const v=lNum(val(r,c));if(v!=null)o[c]=v}
+  const pv=lNum(val(r,'pivote')),cq=lNum(val(r,'cuadrante')),po=val(r,'pivote_origen'),g=c=>{const v=val(r,c);return /^-?\d{1,3}(\.\d+)?$/.test(v)?+v:null},la=g('ubic_lat'),lo=g('ubic_lon'),ac=lNum(val(r,'ubic_precision_m'));
+  if(pv>=1&&pv<=200)o.pivote=Math.round(pv);if([10,20,30,40].includes(cq))o.cuadrante=cq;if(po==='gps'||po==='manual')o.pivote_origen=po;
+  if(la!=null&&lo!=null&&Math.abs(la)<=90&&Math.abs(lo)<=180){o.ubic_lat=la;o.ubic_lon=lo;if(ac!=null)o.ubic_precision_m=ac}return o}
+const LCOL=[...Object.values(LC).flatMap(c=>[c,c+'_id']),'horometro_ini','horometro_fin','pivote','cuadrante','pivote_origen','ubic_lat','ubic_lon','ubic_precision_m'];
+/* Ubicación de la muestra: la mejor lectura del GPS del celular en los primeros 5 minutos; luego se apaga. cur.loc=[lat,lon,precisión] */
+const XUB=300000;
+function xBusca(){return !!cur&&!!cur.ev&&!(cur.loc&&!cur.lr&&cur.loc[2]<=10)&&Date.now()-(cur.lt||cur.marks[0])<XUB}
+function xPos(la,lo,acc){if(acc>100||!xBusca())return;
+  if(!cur.loc||cur.lr||acc<cur.loc[2]){cur.loc=[+la.toFixed(6),+lo.toFixed(6),Math.round(acc)];cur.lr=0;
+    if(!cur.piv||cur.piv.src!=='manual'){const l=locate(la,lo);cur.piv=l&&l.dentro?{n:l.n,q:l.q,src:'gps'}:null}saveCur()}
+  if(!xBusca())gpsStop()}
+function xUbRec(c){const o={},v=c.piv;if(v&&(v.n||v.q)){if(v.n)o.pivote=v.n;if(v.q)o.cuadrante=v.q;o.pivote_origen=v.src}
+  if(c.loc){o.ubic_lat=c.loc[0];o.ubic_lon=c.loc[1];o.ubic_precision_m=c.loc[2]}return o}
+function xUbPaint(){if(gps.watch!=null&&!xBusca())gpsStop();
+  if(document.activeElement!==$('pv')&&document.activeElement!==$('cu'))showPiv();
+  const on=gps.watch!=null,L=cur&&cur.loc;$('xub').hidden=!cur||on;$('xub').textContent=L?'Volver a tomarla':'Tomar ubicación';
+  $('xubt').textContent=!cur?'La ubicación se toma sola al iniciar: párate cerca de la máquina.':L&&!cur.lr?`📍 Ubicación tomada (±${L[2]} m)`+(on?', afinando…':''):gps.err||(on?'Buscando ubicación…':'Sin ubicación.')}
+$('xub').addEventListener('click',()=>{if(!cur)return;cur.lt=Date.now();cur.lr=1;gps.err='';saveCur();gpsStart();paint()});
+function pvTxt(r){return [r.pivote?'Pivote '+(+r.pivote):'',r.cuadrante?'cuadrante '+(+r.cuadrante):''].filter(Boolean).join(', ')}
+function lTxt(r){return [r.tipo_trabajo,r.lugar,pvTxt(r)].filter(Boolean).join(' · ')}
 for(const k in LN)$('l-'+k).addEventListener('change',e=>{const v=e.target.value,s=xSel();if(v==='*'){lFill();lOpen(k);return}
   const x=XL[k].find(y=>y.id===v);if(x)s[k]={...x};else if(!v)delete s[k];if(cur)saveCur()});
 for(const [i,k] of [['xhi','hi'],['xhf','hf']])$(i).addEventListener('input',e=>{xSel()[k]=e.target.value.slice(0,12);if(cur)saveCur()});
@@ -390,7 +410,7 @@ function xPaint(){
     else $('xadd').hidden=true}
 }
 function xTouch(){try{navigator.vibrate&&navigator.vibrate(40)}catch(e){}xDisarm();saveCur();paint()}
-$('xgo').addEventListener('click',()=>{if(cur)return;const now=Date.now();cur={v:2,proc:PROC.id,code:makeCode(new Date(now)),marks:[now],pauses:[],ev:[],sel:{...preSel}};msg('');wakeOn();xTouch()});
+$('xgo').addEventListener('click',()=>{if(cur)return;const now=Date.now();cur={v:2,proc:PROC.id,code:makeCode(new Date(now)),marks:[now],pauses:[],ev:[],sel:{...preSel},piv:prePiv};prePiv=null;msg('');gps.err='';gpsStart();wakeOn();xTouch()});
 $('xcu').addEventListener('click',()=>{if(!cur)return;const now=Date.now(),e=cur.ev[cur.ev.length-1],l=e?e[0]:cur.marks[0];
   if((!e||e[1]==='c')&&now-l<1000){msg('Toque doble ignorado.');return}
   if(xOpen()){cur.ev.push([now,'r',1]);msg('Se cerró el tiempo muerto con este toque. Ese ciclo queda marcado para revisar.')}else msg('');
@@ -412,17 +432,17 @@ $('xfin').addEventListener('click',()=>{if(!cur)return;
   if(!xArm||xArm.k!=='fin'){xDisarm();xArm={k:'fin',t:Date.now(),to:setTimeout(xDisarm,4000)};$('xfin').textContent='¿Terminar? Toca otra vez';return}
   const end=xArm.t,s=xSplit(cur.ev,end),t0=cur.marks[0];xDisarm();
   if(!s.toques.length&&!s.paradas.length){msg('Aún no hay toques: marca una cucharada o cancela la muestra.');return}
-  const L=lRec(cur.sel||{}),rec=xMake({codigo:cur.code,equipo:[L.maquina,L.operador].filter(Boolean).join(' / ')||xClean(cur.eq),...L,inicio:t0,fin:end,...s},PROC);
-  if(store.add(rec)){preSel={...cur.sel};delete preSel.hi;delete preSel.hf;cur=null;saveCur();wakeOff();lFill();if(L.horometro_fin<L.horometro_ini)msg('✓ '+rec.codigo+' guardado. Ojo: el horómetro final es menor que el inicial.')}paint();render()});
+  const L=lRec(cur.sel||{}),rec=xMake({codigo:cur.code,equipo:[L.maquina,L.operador].filter(Boolean).join(' / ')||xClean(cur.eq),...L,...xUbRec(cur),inicio:t0,fin:end,...s},PROC);
+  if(store.add(rec)){preSel={...cur.sel};delete preSel.hi;delete preSel.hf;cur=null;saveCur();gpsStop();wakeOff();lFill();if(L.horometro_fin<L.horometro_ini)msg('✓ '+rec.codigo+' guardado. Ojo: el horómetro final es menor que el inicial.')}paint();render()});
 $('xcan').addEventListener('click',()=>{if(!cur)return;
   if(!xArm||xArm.k!=='can'){xDisarm();xArm={k:'can',to:setTimeout(xDisarm,3000)};$('xcan').textContent='¿Borrar? Toca otra vez';return}
-  xDisarm();msg('Muestra '+cur.code+' cancelada (no se guardó).');preSel={...cur.sel};cur=null;saveCur();wakeOff();lFill();paint()});
+  xDisarm();msg('Muestra '+cur.code+' cancelada (no se guardó).');preSel={...cur.sel};cur=null;saveCur();gpsStop();wakeOff();lFill();paint()});
 function xMake(b,p){const c=xCalc(b.inicio,b.fin,b.toques,b.paradas),r2=v=>v==null?null:+v.toFixed(2);
   return {...b,tipo:'conteo',proceso:p.id,proceso_nombre:p.nombre,fases:p.fases,hora_inicio:hhmmss(b.inicio),hora_fin:hhmmss(b.fin),
     total_ms:c.total,pausa_ms:c.muerto,neto_ms:c.trabajo,cucharadas:c.n,cuch_min:r2(c.pm),efectividad:r2(c.ef),efectividad_reub_aparte:r2(c.ef2)}}
 function xRender(all){
   $('empty').hidden=all.length>0;$('empty').textContent='Aún no hay muestras guardadas.';
-  $('rows').innerHTML=all.map(r=>{const c=xRec(r);return `<tr><td><b>${esc(r.codigo)}</b>${r._p?' <span class="pd">⏳ pendiente</span>':''}</td><td>${esc(localDate(r.inicio))}</td><td>${esc(r.equipo||'')}${lTxt(r)?`<small>${esc(lTxt(r))}</small>`:''}</td><td>${c.n}<small>${n1(c.pm,2)} por minuto</small></td><td>${fmt(c.prom)}</td><td><span class="pz2">${fmt(c.muerto)}</span></td><td><b>${pct(c.ef)}</b></td><td>${fmt(c.total)}</td><td><button class="mapbtn" data-xv="${esc(r.codigo)}">Ver</button> <button data-del="${esc(r.codigo)}">Borrar</button></td></tr>`}).join('');
+  $('rows').innerHTML=all.map(r=>{const c=xRec(r);return `<tr><td><b>${esc(r.codigo)}</b>${r._p?' <span class="pd">⏳ pendiente</span>':''}</td><td>${esc(localDate(r.inicio))}</td><td>${esc(r.equipo||'')}${lTxt(r)?`<small>${esc(lTxt(r))}</small>`:''}</td><td>${c.n}<small>${n1(c.pm,2)} por minuto</small></td><td>${fmt(c.prom)}</td><td><span class="pz2">${fmt(c.muerto)}</span></td><td><b>${pct(c.ef)}</b></td><td>${fmt(c.total)}</td><td><button class="mapbtn" data-xv="${esc(r.codigo)}">Ver</button> ${r.ubic_lat!=null?`<button class="mapbtn" data-map="${esc(r.codigo)}">Mapa</button> `:''}<button data-del="${esc(r.codigo)}">Borrar</button></td></tr>`}).join('');
   const cs=all.map(xRec),T=cs.reduce((s,c)=>s+c.total,0),M=cs.reduce((s,c)=>s+c.muerto,0),N=cs.reduce((s,c)=>s+c.n,0),R=cs.reduce((s,c)=>s+c.reub,0);
   const ne=cs.flatMap(c=>c.cyc.filter(x=>!x.rev).map(x=>x.neto));
   const t=[['Muestras',all.length],['Cucharadas por minuto',T?n1(N/(T/60000),2):'—'],['Prom. ciclo neto',ne.length?fmt(ne.reduce((a,b)=>a+b,0)/ne.length):'—'],['Efectividad',T?pct((T-M)/T*100):'—'],['Efectividad si la reubicación no es tiempo muerto',T?pct((T-M+R)/T*100):'—']];
@@ -466,7 +486,7 @@ function netMs(c,i,now){const m=c.marks;if(m[i]==null)return null;return (m[i+1]
 function paint(){
   const now=Date.now(),g=$('go'),big=$('big');
   for(const id of ['pedit','pdup'])$(id).disabled=!!cur;
-  if(isX()){xPaint();return}
+  if(isX()){xPaint();xUbPaint();return}
   if(!cur){$('code').textContent='Sin ciclo activo';$('phase').textContent='Toca Iniciar para empezar';big.textContent='00:00.0';big.classList.remove('pz');
     PH.forEach((p,i)=>{$('t'+i).textContent='—';$('h'+i).textContent='';$('ph'+i).classList.remove('on')});
     g.className='';g.textContent='▶ Iniciar '+PH[0].n.toLowerCase();$('cancel').hidden=true;$('pause').hidden=true;$('chips').hidden=true;gpsLine();return}
@@ -507,7 +527,7 @@ $('mapf').addEventListener('change',async e=>{const f=e.target.files[0];e.target
 let prePiv=null;
 function showPiv(){
   const v=cur?cur.piv:prePiv;$('pv').value=v&&v.n?String(v.n):'';$('cu').value=v&&v.q?String(v.q):'';
-  const el=$('pvst');
+  const el=$('pvst');if(isX()){el.textContent=v&&v.src==='manual'?'Pivote elegido a mano':!PIV.length?'Sin mapa: elige el pivote a mano o carga el mapa.':v?'Pivote detectado con el GPS':cur&&cur.loc?'Fuera de pivote según el GPS':'';return}
   if(v&&v.src==='manual'){el.textContent='Pivote elegido a mano';return}
   if(!PIV.length){el.textContent='Sin mapa: elige el pivote a mano o carga el mapa.';return}
   if(gps.last){const l=locate(gps.last.la,gps.last.lo);
@@ -533,7 +553,7 @@ function gpsStart(){
 function gpsStop(){if(gps.watch!=null){try{navigator.geolocation.clearWatch(gps.watch)}catch(e){}gps.watch=null}gps.last=null}
 function onPos(p){
   const c=p.coords;gps.err='';gps.last={la:c.latitude,lo:c.longitude,t:Date.now(),a:c.accuracy};
-  if(!cur)return;const i=cur.marks.length-1;
+  if(!cur)return;if(cur.ev){xPos(c.latitude,c.longitude,c.accuracy);return}const i=cur.marks.length-1;
   if(i===0&&PROC.piv)autoPiv(c.latitude,c.longitude,c.accuracy);
   if(!GP.includes(i)||c.accuracy>40)return;
   cur.gps=cur.gps||{};const arr=cur.gps[i]=cur.gps[i]||[];
@@ -545,7 +565,7 @@ function onPos(p){
 setInterval(()=>{if(gps.dirty&&cur){gps.dirty=false;saveCur()}},10000);
 async function wakeOn(){try{if('wakeLock' in navigator&&!wake){wake=await navigator.wakeLock.request('screen');wake.addEventListener('release',()=>{wake=null})}}catch(e){}}
 function wakeOff(){try{wake&&wake.release()}catch(e){}wake=null}
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&cur){wakeOn();if(!cur.ev)gpsStart()}});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&cur){wakeOn();if(!cur.ev||xBusca())gpsStart()}});
 function gpsStats(arr,netMsPhase){
   if(!arr||arr.length<2)return null;
   let d=0,vmax=0,stop=0;
@@ -692,12 +712,12 @@ let mvRec=null;
 function drawMap(r){
   const RS=routesOf(r),R1=RS[0]?RS[0].R:[];
   const pf=r.fin_llenado_lat!=null?[+r.fin_llenado_lat,+r.fin_llenado_lon]:null,pd=r.descarga_lat!=null?[+r.descarga_lat,+r.descarga_lon]:null;
-  const PTS=pf||pd?[]:recFases(r).map(x=>{const t=r['pt_'+x[0]];if(!t)return null;const a=String(t).split(',').map(Number);return a.length===2&&isFinite(a[0])&&isFinite(a[1])?{p:a,n:x[1]}:null}).filter(Boolean);
+  const PTS=r.ubic_lat!=null?[{p:[+r.ubic_lat,+r.ubic_lon],n:'Muestra'}]:pf||pd?[]:recFases(r).map(x=>{const t=r['pt_'+x[0]];if(!t)return null;const a=String(t).split(',').map(Number);return a.length===2&&isFinite(a[0])&&isFinite(a[1])?{p:a,n:x[1]}:null}).filter(Boolean);
   const all=[...RS.flatMap(s=>s.R),...(pf?[pf]:[]),...(pd?[pd]:[]),...PTS.map(o=>o.p)];if(!all.length)return '<p>Sin datos de GPS en este ciclo.</p>';
   let la0=Math.min(...all.map(p=>p[0])),la1=Math.max(...all.map(p=>p[0])),lo0=Math.min(...all.map(p=>p[1])),lo1=Math.max(...all.map(p=>p[1]));
   const cl=Math.cos((la0+la1)/2*Math.PI/180),MX=111320*cl,MY=110574;
   let w=(lo1-lo0)*MX,h=(la1-la0)*MY;const pad=Math.max(150,Math.max(w,h)*.12);
-  if(w<400){lo0-=(400-w)/2/MX;lo1+=(400-w)/2/MX;w=400}if(h<300){la0-=(300-h)/2/MY;la1+=(300-h)/2/MY;h=300}
+  const mw=r.ubic_lat!=null?1600:400,mh=mw*.75;if(w<mw){lo0-=(mw-w)/2/MX;lo1+=(mw-w)/2/MX;w=mw}if(h<mh){la0-=(mh-h)/2/MY;la1+=(mh-h)/2/MY;h=mh}
   lo0-=pad/MX;lo1+=pad/MX;la0-=pad/MY;la1+=pad/MY;w+=2*pad;h+=2*pad;
   const W=680,k=W/w,H=Math.min(900,Math.max(260,Math.round(h*k))),ky=H/h;const sc=Math.min(k,ky);
   const X=lo=>((lo-lo0)*MX*k),Y=la=>((la1-la)*MY*ky);
@@ -727,10 +747,11 @@ function routeStats(R,r,f,nm){
 }
 function openMap(id){
   const r=store.all().find(x=>x.codigo===id);if(!r)return;mvRec=r;
-  $('mvt').textContent='Recorrido '+r.codigo+' · '+localDate(r.inicio);
+  const X=r.tipo==='conteo';$('mv').querySelector('.lg').style.display=X?'none':'';
+  $('mvt').textContent=(X?'Ubicación ':'Recorrido ')+r.codigo+' · '+localDate(r.inicio);
   $('mvsvg').innerHTML=drawMap(r);
   const RS=routesOf(r);$('lgr').innerHTML=RS.map(s=>`<span><b>${s.dash?'┅':'━'}</b> ${esc(s.n)}</span>`).join(' ');
-  $('mvst').className='rs';$('mvst').innerHTML=RS.map(s=>routeStats(s.R,r,s.f,s.n)).join('');
+  $('mvst').className='rs';$('mvst').innerHTML=X?`<p>${esc([r.equipo,lTxt(r)].filter(Boolean).join(' · '))}</p><p>Punto del celular al medir: ${esc(r.ubic_lat)}, ${esc(r.ubic_lon)} (±${esc(r.ubic_precision_m??'—')} m)</p>`:RS.map(s=>routeStats(s.R,r,s.f,s.n)).join('');
   $('mv').hidden=false;$('mvx').focus();
 }
 function closeMap(){$('mv').hidden=true;mvRec=null}
@@ -807,7 +828,7 @@ $('csv').addEventListener('click',async()=>{
 });
 
 
-if(cur){if(!cur.ev)gpsStart();wakeOn()}
+if(cur){if(!cur.ev||xBusca())gpsStart();wakeOn()}
 ready=true;
 paint();clock();setInterval(()=>{paint();clock()},100);render();
 window.addEventListener('hashchange',route);

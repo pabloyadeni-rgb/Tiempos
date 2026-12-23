@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Toma de tiempos</title>
-<meta name="claude:search" content="Cronómetro de ciclos para estudio de tiempos en planta. Se toca Iniciar, se genera un código automático y se miden cinco fases seguidas: llenado, traslado lleno, autobloqueado, traslado vacío y espera, con la hora exacta de inicio de cada una y pausas con motivo que se descuentan del tiempo neto. Guarda cada ciclo con promedios y exportación a CSV. Parecido a una hoja de toma de tiempos o un cronómetro por vueltas.">
+<meta name="claude:search" content="Cronómetro de ciclos para estudio de tiempos en planta. Se miden fases seguidas por proceso (llenado, traslado lleno, autobloqueado, traslado vacío y espera), con la hora exacta de inicio de cada una y pausas con motivo que se descuentan del tiempo neto. Guarda cada ciclo con promedios y exportación a CSV. Trae además un modo de conteo para excavadora: un toque por cucharada y un botón de tiempo muerto con motivos, que calcula ciclos, cucharadas por minuto y efectividad. Parecido a una hoja de toma de tiempos o un cronómetro por vueltas.">
 <meta name="theme-color" content="#0a2540">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
@@ -104,12 +104,39 @@ select{font:inherit;font-size:16px;min-height:44px;border-radius:12px;border:1px
 #chipb button{background:var(--c4);color:var(--bg);font-weight:600;padding:0 14px}
 #chipb button.x{background:transparent;color:var(--mut);border:1px solid var(--line);font-weight:400}
 .pz2{color:var(--c4)}
+.xst{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;font-variant-numeric:tabular-nums}
+.xst small{display:block;font-size:13px;color:var(--mut)}.xst strong{font-size:22px;font-weight:600}
+@media(max-width:480px){.xst{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.xpr{height:8px;border-radius:4px;background:var(--bg);margin-top:12px;overflow:hidden}.xpr i{display:block;height:100%;width:0;background:var(--c1)}
+.xel{margin:4px 0 12px;font-size:14px;color:var(--mut);font-variant-numeric:tabular-nums}
+.xgo{width:100%;min-height:96px;font-size:22px;font-weight:800;background:var(--c0);color:var(--bg)}
+.x2{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,4fr);gap:10px}
+.x2 button{min-height:132px;font-size:20px;font-weight:800;line-height:1.15;padding:8px;color:var(--bg);touch-action:manipulation;user-select:none;-webkit-user-select:none}
+#xcu{background:var(--c1)}.x2 #xtm{font-size:17px}#xtm{background:var(--c4)}#xtm.res{background:#fff}.x2 button:active{filter:brightness(.8)}.x2.pz #xcu{opacity:.45}
+#xchb{display:flex;flex-wrap:wrap;gap:8px}#xchb button{background:transparent;color:var(--c4);border:1px solid var(--c4);font-weight:600;padding:0 14px}
+#xchb button.on{background:var(--c4);color:var(--bg)}#xchb button.x{color:var(--mut);border:1px dashed var(--mut);font-weight:400}
+#xtools button{flex:1 1 auto}.xmsg{min-height:22px;color:var(--c1);font-size:14px;margin-top:8px}
+#xmx{flex:none}.xd select{padding:4px 6px;font-size:14px;min-width:112px}.xd td,.xd th{padding:6px;font-size:14px}.xd h4{margin:18px 0 4px;font-size:16px}.xd p{margin:4px 0;font-size:14px;color:var(--mut)}.xd select{min-height:40px;width:100%}
+[hidden]{display:none!important}
 #msg{min-height:22px;color:var(--c1);font-size:14px;margin-top:8px}
 </style>
 <section class="wrap">
 <div class="tbar"><button class="back" id="back">← Procesos</button><h2 id="pname"></h2><div class="tb2"><button class="ghost" id="pedit">Editar</button><button class="ghost" id="pdup">Duplicar</button></div></div>
 <p class="flow" id="flow"></p>
-<div class="timer">
+<div class="timer" id="xt" hidden>
+<div class="code"><b id="xcode">Sin muestra activa</b><span id="xclock"></span></div>
+<div class="phase" id="xphase"></div>
+<div class="big" id="xbig">00:00.0</div>
+<div class="xst"><div><small>Cucharadas</small><strong id="xn">0</strong></div><div><small>Por minuto</small><strong id="xpm">—</strong></div><div class="pz2"><small>Tiempo muerto</small><strong id="xmu">—</strong></div><div><small>Efectividad</small><strong id="xef">—</strong></div></div>
+<div class="xpr"><i id="xbar"></i></div><p class="xel" id="xel"></p>
+<button class="xgo" id="xgo">▶ Iniciar muestra</button>
+<div class="x2" id="x2" hidden><button id="xcu">CUCHARADA</button><button id="xtm">TIEMPO MUERTO</button></div>
+<div class="chips" id="xch" hidden><p id="xchp"></p><div id="xchb"></div><div class="row2" id="xadd" hidden><input id="xnew" maxlength="30" placeholder="Nuevo motivo" aria-label="Nuevo motivo" autocomplete="off"><button class="save" id="xok">Agregar</button></div></div>
+<div class="row2"><input id="xeq" maxlength="80" placeholder="Excavadora / operador (opcional)" aria-label="Excavadora u operador" autocomplete="off"></div>
+<div class="row2" id="xtools" hidden><button class="ghost" id="xundo">↶ Deshacer</button><button class="ghost" id="xfin">■ Terminar y guardar</button><button class="ghost" id="xcan">Cancelar</button></div>
+<div class="xmsg" id="xmsg" role="status"></div>
+</div>
+<div class="timer" id="nt">
 <div class="code"><b id="code">Sin ciclo activo</b><span id="clock"></span></div>
 <div class="phase" id="phase">Toca Iniciar para empezar</div>
 <div class="big" id="big">00:00.0</div>
@@ -172,7 +199,7 @@ footer{color:var(--mut);font-size:13px;padding:28px 0 40px}
 </style>
 <section class="wrap">
 <div class="hd"><h2>Registros</h2>
-<div class="tools"><button class="ghost" id="csv">Exportar CSV</button><button class="ghost" id="copy">Copiar</button></div></div>
+<div class="tools"><button class="ghost" id="csv">Exportar CSV</button><button class="ghost" id="xpcsv" hidden>CSV de paradas</button><button class="ghost" id="copy">Copiar</button></div></div>
 <div class="sum" id="sum"></div>
 <table class="stack"><thead><tr id="th"></tr></thead><tbody id="rows"></tbody></table>
 <div class="empty" id="empty">Aún no hay ciclos guardados.</div>
@@ -188,13 +215,17 @@ footer{color:var(--mut);font-size:13px;padding:28px 0 40px}
 <div id="mvst"></div>
 <button class="ghost" id="mvimg">Guardar imagen</button>
 </div></div>
+<div class="mv" id="xm" hidden><div class="mvb" role="dialog" aria-modal="true" aria-labelledby="xmt">
+<div class="mvh"><h3 id="xmt">Muestra</h3><button class="ghost" id="xmx">Cerrar</button></div>
+<div class="xd" id="xmb"></div>
+</div></div>
 <div class="mv" id="pe" hidden><div class="mvb" role="dialog" aria-modal="true" aria-labelledby="pet">
 <div class="mvh"><h3 id="pet">Proceso</h3><button class="ghost" id="pex">Cerrar</button></div>
 <label class="fl">Nombre del proceso<input id="pen" maxlength="60" placeholder="Ej. Fertilización" autocomplete="off"></label>
-<p class="fh">Fases en el orden en que ocurren. Marca <b>GPS</b> en las que quieras medir recorrido y velocidad.</p>
+<p class="fh" id="pefh">Fases en el orden en que ocurren. Marca <b>GPS</b> en las que quieras medir recorrido y velocidad.</p>
 <div id="pef"></div>
 <button class="ghost" id="peadd">+ Agregar fase</button>
-<label class="ck"><input type="checkbox" id="pepiv"> Detectar pivote y cuadrante con GPS en la primera fase</label>
+<label class="ck" id="pepl"><input type="checkbox" id="pepiv"> Detectar pivote y cuadrante con GPS en la primera fase</label>
 <div class="row2"><button class="save" id="pesave">Guardar proceso</button><button class="ghost" id="pedel">Eliminar proceso</button></div>
 <p class="fh" id="pemsg"></p>
 </div></div>
@@ -203,10 +234,13 @@ footer{color:var(--mut);font-size:13px;padding:28px 0 40px}
 {
 const $=id=>document.getElementById(id);
 const DEF={id:'carros',nombre:'Traslado de carros',piv:1,fases:[['llenado','Llenado',0],['traslado','Traslado lleno',1],['autobloqueado','Autobloqueado',0],['traslado_vacio','Traslado vacío',1],['espera','Espera',0]]};
+const isX=()=>PROC.tipo==='conteo';
+const XDEF={id:'excavadora-conteo',nombre:'Excavadora',tipo:'conteo',piv:0,fases:[['cucharada','Cucharada',0]],motivos:['Reubicación','Espera']};
 const PK='tiempos-procesos',PSK='tiempos-proceso-actual',KEY='tiempos-ciclo-activo';
 function validProc(p){return !!(p&&typeof p.id==='string'&&/^[a-z0-9_-]{1,40}$/.test(p.id)&&typeof p.nombre==='string'&&p.nombre.length<=60&&Array.isArray(p.fases)&&p.fases.length>=1&&p.fases.length<=12&&p.fases.every(x=>Array.isArray(x)&&typeof x[0]==='string'&&/^[a-z0-9_]{1,40}$/.test(x[0])&&typeof x[1]==='string'&&x[1].length<=40))}
 let PROCS=[];try{const x=JSON.parse(localStorage.getItem(PK)||'null');if(Array.isArray(x))PROCS=x.filter(validProc)}catch(e){}
 if(!PROCS.some(p=>p.id==='carros'))PROCS.unshift(JSON.parse(JSON.stringify(DEF)));
+if(!PROCS.some(p=>p.id===XDEF.id))PROCS.push(JSON.parse(JSON.stringify(XDEF)));
 function saveProcs(){try{localStorage.setItem(PK,JSON.stringify(PROCS))}catch(e){}}
 let PROC=null,PH=[],NP=0,GP=[];
 let cur=null;
@@ -217,16 +251,16 @@ function hhmmss(ts){if(!ts)return'';const d=new Date(ts);return `${pad(d.getHour
 function makeCode(d){return 'C-'+String(d.getFullYear()).slice(2)+pad(d.getMonth()+1)+pad(d.getDate())+'-'+pad(d.getHours())+pad(d.getMinutes())+pad(d.getSeconds())}
 function localDate(ts){const d=new Date(ts);return `${pad(d.getDate())}/${pad(d.getMonth()+1)}/${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`}
 function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function msg(t){$('msg').textContent=t||''}
+function msg(t){$('msg').textContent=$('xmsg').textContent=t||''}
 function saveCur(){try{cur?localStorage.setItem(KEY,JSON.stringify(cur)):localStorage.removeItem(KEY)}catch(e){}}
-try{const c=JSON.parse(localStorage.getItem(KEY)||'null');if(c&&c.v===2&&c.code&&Array.isArray(c.marks)&&c.marks.length)cur=c}catch(e){}
+try{const c=JSON.parse(localStorage.getItem(KEY)||'null');if(c&&c.v===2&&c.code&&Array.isArray(c.marks)&&c.marks.length){cur=c;if(cur.proc===XDEF.id&&!Array.isArray(cur.ev))cur.ev=[]}}catch(e){}
 
 let ready=false;
 function fillProcSel(){renderHome()}
 const CC=['var(--c1)','var(--c2)','var(--c4)','var(--c0)','var(--c3)'];
 function renderHome(){if(!ready)return;const all=store.all();
-  $('cards').innerHTML=PROCS.map((p,i)=>{const rs=all.filter(r=>(r.proceso||'carros')===p.id),av=avg2(rs,r=>r.neto_ms??r.total_ms),last=rs.length?Math.max(...rs.map(r=>+r.inicio||0)):0;
-    return `<a class="card" href="#p-${esc(p.id)}" style="--cc:${CC[i%5]}">${cur&&cur.proc===p.id?'<span class="live">● En curso</span>':''}<h3><i class="dot"></i>${esc(p.nombre)}</h3><div class="chips2">${p.fases.map(x=>`<span${x[2]?' class="g"':''}>${esc(x[1])}${x[2]?' · GPS':''}</span>`).join('')}</div><div class="cst"><div><small>Ciclos</small><b>${rs.length}</b></div><div><small>Prom. ciclo</small><b>${rs.length?fmt(av):'—'}</b></div><div><small>Último</small><b>${last?localDate(last).slice(0,10):'—'}</b></div></div></a>`}).join('')+
+  $('cards').innerHTML=PROCS.map((p,i)=>{const rs=all.filter(r=>(r.proceso||'carros')===p.id),av=avg2(rs,r=>r.neto_ms??r.total_ms),last=rs.length?Math.max(...rs.map(r=>+r.inicio||0)):0,X=p.tipo==='conteo',xt=X?rs.reduce((a,r)=>a+(+r.total_ms||0),0):0;
+    return `<a class="card" href="#p-${esc(p.id)}" style="--cc:${CC[i%5]}">${cur&&cur.proc===p.id?'<span class="live">● En curso</span>':''}<h3><i class="dot"></i>${esc(p.nombre)}</h3><div class="chips2">${X?'<span>Cucharadas</span><span>Tiempo muerto</span>':p.fases.map(x=>`<span${x[2]?' class="g"':''}>${esc(x[1])}${x[2]?' · GPS':''}</span>`).join('')}</div><div class="cst"><div><small>${X?'Muestras':'Ciclos'}</small><b>${rs.length}</b></div><div><small>${X?'Cuch. por min':'Prom. ciclo'}</small><b>${X?(xt?(rs.reduce((a,r)=>a+(+r.cucharadas||0),0)/(xt/60000)).toFixed(2):'—'):rs.length?fmt(av):'—'}</b></div><div><small>Último</small><b>${last?localDate(last).slice(0,10):'—'}</b></div></div></a>`}).join('')+
     '<button class="card add" type="button" data-new="1"><span>+</span>Nuevo proceso</button>';
 }
 function route(){
@@ -238,6 +272,10 @@ function route(){
   }else{$('vt').hidden=true;$('vh').hidden=false;renderHome();window.scrollTo(0,0)}
 }
 function buildUI(){
+  const X=isX();$('nt').hidden=X;$('xt').hidden=!X;$('xpcsv').hidden=!X;
+  if(X){$('phs').innerHTML='';$('sum').innerHTML='';$('th').innerHTML='<th>Código</th><th>Fecha</th><th>Equipo</th><th>Cucharadas</th><th>Ciclo neto prom.</th><th>Tiempo muerto</th><th>Efectividad</th><th>Duración</th><th></th>';
+    $('pvwrap').hidden=true;$('pname').textContent=PROC.nombre;$('flow').textContent='Toca CUCHARADA cada vez que bote la tierra y TIEMPO MUERTO cuando se detenga.';$('xeq').value=cur&&cur.eq||'';return}
+  $('empty').textContent='Aún no hay ciclos guardados.';
   $('phs').innerHTML=PH.map((p,i)=>`<div class="ph k${i%5}" id="ph${i}"><small>${esc(p.n)}</small><strong id="t${i}">—</strong><em id="h${i}"></em></div>`).join('');
   $('sum').innerHTML=PH.map((p,i)=>`<div class="k${i%5}"><small>Prom. ${esc(p.n.toLowerCase())}</small><strong id="a${i}">—</strong></div>`).join('')+'<div style="color:#fff"><small>Prom. ciclo neto · <span id="n">0</span></small><strong id="at">—</strong></div><div class="pz2"><small>Prom. pausas</small><strong id="ap">—</strong></div>'+GP.map(i=>`<div class="k${i%5}"><small>Vel. prom. ${esc(PH[i].n.toLowerCase())}</small><strong id="v${i}">—</strong></div>`).join('');
   $('th').innerHTML='<th>Código</th><th>Fecha</th><th>Equipo</th>'+(PROC.piv?'<th>Pivote</th>':'')+PH.map(p=>`<th>${esc(p.n)}</th>`).join('')+'<th>Fin</th><th>Pausas</th><th>Total neto</th><th></th>';
@@ -251,6 +289,121 @@ function setProc(id,full){
 let _ps=null;try{_ps=localStorage.getItem(PSK)}catch(e){}
 setProc((cur&&cur.proc)||_ps||'carros',false);
 
+/* ---- Procesos de conteo (excavadora): un toque por cucharada + tiempo muerto ----
+   cur.ev guarda cada toque con su hora: [t,'c'] cucharada, [t,'p',motivo] parada, [t,'r',auto] vuelve a trabajar.
+   El registro guarda inicio, fin, toques[] y paradas[]; todo lo demás se calcula con xCalc. */
+const XMETA=3600000,REUB='Reubicación';
+function xClean(s){return String(s??'').replace(/[;|,:"<>\r\n\t]+/g,' ').replace(/\s+/g,' ').trim().slice(0,30)}
+function xMots(p){const a=(Array.isArray(p.motivos)?p.motivos:['Espera']).map(xClean).filter(Boolean);return [...new Set([REUB,...a])]}
+function xLastP(){for(let k=cur.ev.length-1;k>=0;k--)if(cur.ev[k][1]==='p')return k;return -1}
+function xOpen(){const e=cur.ev[cur.ev.length-1];if(!e)return false;for(let k=cur.ev.length-1;k>=0;k--){if(cur.ev[k][1]==='p')return true;if(cur.ev[k][1]==='r')return false}return false}
+function xSplit(ev,end){const toques=[],paradas=[];let o=null;
+  for(const e of ev){if(e[1]==='c')toques.push(e[0]);else if(e[1]==='p')o={ini:e[0],fin:null,motivo:e[2]||''};else if(o){o.fin=e[0];if(e[2])o.revisar=1;paradas.push(o);o=null}}
+  if(o){o.fin=end;paradas.push(o)}return {toques,paradas}}
+function xCalc(t0,end,toques,paradas){
+  const ov=(a,b)=>paradas.filter(p=>p.fin>a&&p.ini<b).map(p=>({...p,ms:Math.min(b,p.fin)-Math.max(a,p.ini)}));
+  const row=(a,b,n)=>{const st=ov(a,b),mu=st.reduce((s,p)=>s+p.ms,0);return {n,ini:a,fin:b,total:b-a,muerto:mu,neto:b-a-mu,st,rev:st.some(p=>p.revisar)}};
+  const cyc=[];let a=t0;toques.forEach((t,i)=>{cyc.push(row(a,t,i+1));a=t});
+  const total=end-t0,sum=f=>paradas.filter(f).reduce((s,p)=>s+p.fin-p.ini,0),muerto=sum(()=>1),reub=sum(p=>p.motivo===REUB);
+  const ok=cyc.filter(c=>!c.rev).map(c=>c.neto),m=ok.length?ok.reduce((s,x)=>s+x,0)/ok.length:null;
+  const sd=ok.length>1?Math.sqrt(ok.reduce((s,x)=>s+(x-m)**2,0)/(ok.length-1)):null;
+  return {cyc,cola:end>a?row(a,end,null):null,n:toques.length,total,muerto,reub,trabajo:total-muerto,
+    pm:total>0?toques.length/(total/60000):null,pmt:total>muerto?toques.length/((total-muerto)/60000):null,
+    ef:total>0?(total-muerto)/total*100:null,ef2:total>0?(total-muerto+reub)/total*100:null,prom:m,sd,min:ok.length?Math.min(...ok):null,max:ok.length?Math.max(...ok):null}}
+function xRec(r){return xCalc(+r.inicio,+r.fin,r.toques||[],r.paradas||[])}
+const n1=(v,d=1)=>v==null||!isFinite(v)?'—':v.toFixed(d),pct=v=>v==null?'—':v.toFixed(1)+' %';
+let xSig='',xArm=null;
+function xDisarm(){if(xArm)clearTimeout(xArm.to);xArm=null;$('xfin').textContent='■ Terminar y guardar';$('xcan').textContent='Cancelar'}
+function xPaint(){
+  const now=Date.now();$('xclock').textContent=hhmmss(now);
+  $('xgo').hidden=!!cur;$('x2').hidden=$('xtools').hidden=!cur;
+  if(!cur){$('xcode').textContent='Sin muestra activa';$('xphase').textContent='Toca Iniciar justo cuando bote la tierra';$('xbig').textContent='00:00.0';$('xbig').classList.remove('pz');
+    $('xn').textContent='0';for(const i of ['xpm','xmu','xef'])$(i).textContent='—';$('xbar').style.width='0';$('xel').textContent='Muestra de 1 hora';$('xch').hidden=true;xSig='';return}
+  const s=xSplit(cur.ev,now),c=xCalc(cur.marks[0],now,s.toques,s.paradas),op=xOpen(),k=xLastP();
+  $('xcode').textContent=cur.code;
+  $('xphase').textContent=op?'⏸ Tiempo muerto desde '+hhmmss(cur.ev[k][0]):'Trabajando · cucharada '+(c.n+1);
+  $('xbig').textContent=fmt(op?now-cur.ev[k][0]:c.cola?c.cola.neto:0);$('xbig').classList.toggle('pz',op);
+  $('xn').textContent=c.n;$('xpm').textContent=n1(c.pm,2);$('xmu').textContent=fmt(c.muerto);$('xef').textContent=pct(c.ef);
+  $('xbar').style.width=Math.min(100,c.total/XMETA*100)+'%';
+  $('xel').textContent=c.total>=XMETA?'✓ Ya cumpliste 1 hora ('+fmt(c.total).replace(/\.\d$/,'')+'). Puedes terminar.':'Llevas '+fmt(c.total).replace(/\.\d$/,'')+' de 1 hora · desde '+hhmmss(cur.marks[0]);
+  $('x2').classList.toggle('pz',op);$('xtm').classList.toggle('res',op);$('xtm').textContent=op?'VOLVIÓ A TRABAJAR':'TIEMPO MUERTO';
+  $('xundo').disabled=!cur.ev.length;
+  const mt=k>=0?cur.ev[k][2]||'':'',show=k>=0&&(op||!mt),ms=xMots(PROC),sig=show?[k,op,mt,...ms].join('|'):'';
+  if(sig!==xSig){xSig=sig;$('xch').hidden=!show;
+    if(show){$('xchp').textContent=mt?'Motivo: '+mt+' (el tiempo sigue corriendo)':op?'El tiempo ya está corriendo. ¿Cuál es el motivo?':'¿Motivo de la parada de las '+hhmmss(cur.ev[k][0])+'?';
+      $('xchb').innerHTML=ms.map(m=>`<button data-x="${esc(m)}"${m===mt?' class="on"':''}>${esc(m)}</button>`).join('')+'<button class="x" data-xadd="1">+ Agregar</button>'}
+    else $('xadd').hidden=true}
+}
+function xTouch(){try{navigator.vibrate&&navigator.vibrate(40)}catch(e){}xDisarm();saveCur();paint()}
+$('xgo').addEventListener('click',()=>{if(cur)return;const now=Date.now();cur={v:2,proc:PROC.id,code:makeCode(new Date(now)),marks:[now],pauses:[],ev:[],eq:$('xeq').value};msg('');wakeOn();xTouch()});
+$('xcu').addEventListener('click',()=>{if(!cur)return;const now=Date.now(),e=cur.ev[cur.ev.length-1],l=e?e[0]:cur.marks[0];
+  if((!e||e[1]==='c')&&now-l<1000){msg('Toque doble ignorado.');return}
+  if(xOpen()){cur.ev.push([now,'r',1]);msg('Se cerró el tiempo muerto con este toque. Ese ciclo queda marcado para revisar.')}else msg('');
+  cur.ev.push([now,'c']);xTouch()});
+$('xtm').addEventListener('click',()=>{if(!cur)return;const now=Date.now(),op=xOpen(),e=cur.ev[cur.ev.length-1];
+  if(e&&e[1]!=='c'&&now-e[0]<500)return;
+  msg('');cur.ev.push(op?[now,'r',0]:[now,'p','']);if(!op){$('xadd').hidden=true;$('xnew').value=''}xTouch()});
+function xSetMot(m){const k=xLastP();if(k<0)return;cur.ev[k][2]=m;saveCur();paint()}
+function xAddMot(){if(!cur)return;const m=xClean($('xnew').value);if(!m){$('xnew').focus();return}
+  const ms=xMots(PROC),ex=ms.find(x=>x.toLowerCase()===m.toLowerCase());if(!ex){PROC.motivos=[...ms,m];saveProcs()}
+  $('xnew').value='';$('xadd').hidden=true;$('xnew').blur();xSetMot(ex||m)}
+$('xchb').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!cur)return;
+  if(b.dataset.xadd){$('xadd').hidden=false;$('xnew').focus();return}$('xadd').hidden=true;xSetMot(b.dataset.x)});
+$('xok').addEventListener('click',xAddMot);$('xnew').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();xAddMot()}});
+$('xeq').addEventListener('input',()=>{if(cur&&cur.ev){cur.eq=$('xeq').value;saveCur()}});
+$('xundo').addEventListener('click',()=>{if(!cur||!cur.ev.length)return;const e=cur.ev.pop(),l=cur.ev[cur.ev.length-1];
+  if(e[1]==='c'&&l&&l[1]==='r'&&l[2]&&l[0]===e[0])cur.ev.pop();
+  msg('Deshecho: '+({c:'cucharada',p:'inicio de tiempo muerto',r:'vuelta al trabajo'})[e[1]]+' de las '+hhmmss(e[0])+'.');xTouch()});
+$('xfin').addEventListener('click',()=>{if(!cur)return;
+  if(!xArm||xArm.k!=='fin'){xDisarm();xArm={k:'fin',t:Date.now(),to:setTimeout(xDisarm,4000)};$('xfin').textContent='¿Terminar? Toca otra vez';return}
+  const end=xArm.t,s=xSplit(cur.ev,end),t0=cur.marks[0];xDisarm();
+  if(!s.toques.length&&!s.paradas.length){msg('Aún no hay toques: marca una cucharada o cancela la muestra.');return}
+  const rec=xMake({codigo:cur.code,equipo:xClean($('xeq').value||cur.eq).slice(0,80),inicio:t0,fin:end,...s},PROC);
+  if(store.add(rec)){cur=null;saveCur();wakeOff()}paint();render()});
+$('xcan').addEventListener('click',()=>{if(!cur)return;
+  if(!xArm||xArm.k!=='can'){xDisarm();xArm={k:'can',to:setTimeout(xDisarm,3000)};$('xcan').textContent='¿Borrar? Toca otra vez';return}
+  xDisarm();msg('Muestra '+cur.code+' cancelada (no se guardó).');cur=null;saveCur();wakeOff();paint()});
+function xMake(b,p){const c=xCalc(b.inicio,b.fin,b.toques,b.paradas),r2=v=>v==null?null:+v.toFixed(2);
+  return {...b,tipo:'conteo',proceso:p.id,proceso_nombre:p.nombre,fases:p.fases,hora_inicio:hhmmss(b.inicio),hora_fin:hhmmss(b.fin),
+    total_ms:c.total,pausa_ms:c.muerto,neto_ms:c.trabajo,cucharadas:c.n,cuch_min:r2(c.pm),efectividad:r2(c.ef),efectividad_reub_aparte:r2(c.ef2)}}
+function xRender(all){
+  $('empty').hidden=all.length>0;$('empty').textContent='Aún no hay muestras guardadas.';
+  $('rows').innerHTML=all.map(r=>{const c=xRec(r);return `<tr><td><b>${esc(r.codigo)}</b>${r._p?' <span class="pd">⏳ pendiente</span>':''}</td><td>${esc(localDate(r.inicio))}</td><td>${esc(r.equipo||'')}</td><td>${c.n}<small>${n1(c.pm,2)} por minuto</small></td><td>${fmt(c.prom)}</td><td><span class="pz2">${fmt(c.muerto)}</span></td><td><b>${pct(c.ef)}</b></td><td>${fmt(c.total)}</td><td><button class="mapbtn" data-xv="${esc(r.codigo)}">Ver</button> <button data-del="${esc(r.codigo)}">Borrar</button></td></tr>`}).join('');
+  const cs=all.map(xRec),T=cs.reduce((s,c)=>s+c.total,0),M=cs.reduce((s,c)=>s+c.muerto,0),N=cs.reduce((s,c)=>s+c.n,0),R=cs.reduce((s,c)=>s+c.reub,0);
+  const ne=cs.flatMap(c=>c.cyc.filter(x=>!x.rev).map(x=>x.neto));
+  const t=[['Muestras',all.length],['Cucharadas por minuto',T?n1(N/(T/60000),2):'—'],['Prom. ciclo neto',ne.length?fmt(ne.reduce((a,b)=>a+b,0)/ne.length):'—'],['Efectividad',T?pct((T-M)/T*100):'—'],['Efectividad si la reubicación no es tiempo muerto',T?pct((T-M+R)/T*100):'—']];
+  $('sum').innerHTML=t.map((x,i)=>`<div class="k${i}"><small>${x[0]}</small><strong>${x[1]}</strong></div>`).join('');
+}
+let xId=null;
+function xView(id){const r=store.all().find(x=>x.codigo===id);if(!r)return;xId=id;const c=xRec(r),P=r.paradas||[];
+  $('xmt').textContent='Muestra '+r.codigo+' · '+localDate(r.inicio);
+  const by={};P.forEach(p=>{const m=p.motivo||'Sin motivo';by[m]=by[m]||{n:0,t:0};by[m].n++;by[m].t+=p.fin-p.ini});
+  const ms=xMots(PROC),sel=(p,i)=>`<select data-xp="${i}" aria-label="Motivo de la parada ${i+1}">${['',...new Set([...ms,p.motivo||''].filter(Boolean))].map(m=>`<option value="${esc(m)}"${m===(p.motivo||'')?' selected':''}>${esc(m||'Sin motivo')}</option>`).join('')}</select>`;
+  $('xmb').innerHTML=`<p>${c.n} cucharadas en ${fmt(c.total)}: ${n1(c.pm,2)} por minuto (${n1(c.pmt,2)} contando solo el tiempo trabajado).</p>
+<p>Efectividad ${pct(c.ef)}. Si la reubicación no cuenta como tiempo muerto: ${pct(c.ef2)}.</p>
+<p>Ciclo neto: promedio ${fmt(c.prom)}, desviación ${fmt(c.sd)}, mínimo ${fmt(c.min)}, máximo ${fmt(c.max)}.</p>
+${P.length?`<h4>Tiempo muerto por motivo</h4><table><tr><th>Motivo</th><th>Veces</th><th>Tiempo</th><th>% de la muestra</th></tr>${Object.entries(by).sort((a,b)=>b[1].t-a[1].t).map(([m,v])=>`<tr><td>${esc(m)}</td><td>${v.n}</td><td>${fmt(v.t)}</td><td>${pct(v.t/c.total*100)}</td></tr>`).join('')}</table>
+<h4>Paradas</h4><table><tr><th>Inicio</th><th>Fin</th><th>Duración</th><th>Motivo</th></tr>${P.map((p,i)=>`<tr><td>${hhmmss(p.ini)}</td><td>${hhmmss(p.fin)}</td><td>${fmt(p.fin-p.ini)}</td><td>${sel(p,i)}</td></tr>`).join('')}</table>`:'<p>Sin tiempo muerto.</p>'}
+<h4>Cucharadas</h4><div class="scroll"><table><tr><th>N.º</th><th>Inicio</th><th>Fin</th><th>Total</th><th>Muerto</th><th>Neto</th></tr>${c.cyc.map(x=>`<tr><td>${x.n}</td><td>${hhmmss(x.ini)}</td><td>${hhmmss(x.fin)}</td><td>${fmt(x.total)}</td><td>${x.muerto?fmt(x.muerto):'—'}</td><td>${fmt(x.neto)}${x.rev?' <span class="pd">revisar</span>':''}</td></tr>`).join('')}</table></div>${c.cyc.some(x=>x.rev)?'<p>"Revisar": se tocó CUCHARADA sin marcar antes la vuelta al trabajo. Ese ciclo no entra en el promedio.</p>':''}`;
+  $('xm').hidden=false}
+function xClose(){$('xm').hidden=true;xId=null}
+$('xmx').addEventListener('click',xClose);$('xm').addEventListener('click',e=>{if(e.target===$('xm'))xClose()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('xm').hidden)xClose()});
+$('xmb').addEventListener('change',e=>{const s=e.target.closest('select[data-xp]');if(!s||!xId)return;const r0=store.all().find(x=>x.codigo===xId);if(!r0)return;
+  const {_p,...r}=r0;r.paradas=r.paradas.map((p,i)=>i===+s.dataset.xp?{...p,motivo:s.value}:p);
+  const c=xRec(r);r.efectividad_reub_aparte=c.ef2==null?null:+c.ef2.toFixed(2);store.add(r);render();xView(r.codigo)});
+const xq=v=>{v=String(v??'');return /[",;\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+function xRows(){return store.all().filter(r=>r.proceso===PROC.id).sort((x,y)=>x.inicio-y.inicio)}
+function xDia(t){return localDate(t).slice(0,10)}
+function xCSV(){
+  const H=['codigo','fecha','proceso','proceso_nombre','equipo','n','hora_inicio','hora_fin','ciclo_total_s','tiempo_muerto_s','ciclo_neto_s','motivos','paradas','estado','inicio_ms','fin_ms','muestra_inicio_ms','muestra_fin_ms','paradas_ms'],out=[H.join(',')];
+  for(const r of xRows()){const c=xRec(r),L=c.cola?[...c.cyc,c.cola]:c.cyc;
+    L.forEach((x,i)=>{const own=(r.paradas||[]).filter(p=>p.ini>=x.ini&&(p.ini<x.fin||i===L.length-1));
+      out.push([r.codigo,xDia(x.ini),PROC.id,PROC.nombre,r.equipo,x.n??'',hhmmss(x.ini),hhmmss(x.fin),sec(x.total),sec(x.muerto),sec(x.neto),[...new Set(x.st.map(p=>p.motivo||'Sin motivo'))].join(' + '),x.st.map(p=>`${p.motivo||'Sin motivo'} ${hhmmss(p.ini)}-${hhmmss(p.fin)}`).join(' + '),x.n==null?'incompleto':x.rev?'revisar':'ok',x.ini,x.fin,r.inicio,r.fin,own.map(p=>[p.ini,p.fin,p.revisar?1:0,p.motivo||''].join(':')).join('|')].map(xq).join(','))})}
+  return out.join('\n')}
+function xParCSV(){const out=['codigo,fecha,equipo,parada,hora_inicio,hora_fin,duracion_s,motivo,muestra_total_s'];
+  for(const r of xRows())(r.paradas||[]).forEach((p,i)=>out.push([r.codigo,xDia(p.ini),r.equipo,i+1,hhmmss(p.ini),hhmmss(p.fin),sec(p.fin-p.ini),p.motivo||'Sin motivo',sec(r.fin-r.inicio)].map(xq).join(',')));return out.join('\n')}
+
 const MOT=['Comida','Baño','Falla mecánica','Esperando orden','Otro'];
 $('chipb').innerHTML=MOT.map(m=>`<button data-m="${m}">${m}</button>`).join('')+'<button class="x" data-m="">Cancelar</button>';
 function pauseMs(c,i,now){let t=0;for(const p of c.pauses||[])if(p.fase===i)t+=p.fin-p.ini;if(c.paused&&c.paused.fase===i)t+=now-c.paused.ini;return t}
@@ -258,6 +411,7 @@ function netMs(c,i,now){const m=c.marks;if(m[i]==null)return null;return (m[i+1]
 function paint(){
   const now=Date.now(),g=$('go'),big=$('big');
   for(const id of ['pedit','pdup'])$(id).disabled=!!cur;
+  if(isX()){xPaint();return}
   if(!cur){$('code').textContent='Sin ciclo activo';$('phase').textContent='Toca Iniciar para empezar';big.textContent='00:00.0';big.classList.remove('pz');
     PH.forEach((p,i)=>{$('t'+i).textContent='—';$('h'+i).textContent='';$('ph'+i).classList.remove('on')});
     g.className='';g.textContent='▶ Iniciar '+PH[0].n.toLowerCase();$('cancel').hidden=true;$('pause').hidden=true;$('chips').hidden=true;gpsLine();return}
@@ -336,7 +490,7 @@ function onPos(p){
 setInterval(()=>{if(gps.dirty&&cur){gps.dirty=false;saveCur()}},10000);
 async function wakeOn(){try{if('wakeLock' in navigator&&!wake){wake=await navigator.wakeLock.request('screen');wake.addEventListener('release',()=>{wake=null})}}catch(e){}}
 function wakeOff(){try{wake&&wake.release()}catch(e){}wake=null}
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&cur){wakeOn();gpsStart()}});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&cur){wakeOn();if(!cur.ev)gpsStart()}});
 function gpsStats(arr,netMsPhase){
   if(!arr||arr.length<2)return null;
   let d=0,vmax=0,stop=0;
@@ -357,18 +511,20 @@ function gpsLine(){
     el.innerHTML='';const b=document.createElement('b');b.textContent=st?`${st.km.toFixed(2)} km · ${st.vel??'—'} km/h`:'midiendo recorrido…';el.append('GPS ',b,' · '+acc)}
   else el.textContent='GPS listo '+acc+' · mide en las fases con GPS';
 }
-let ed=null;
+let ed=null;const FH0=$('pefh').innerHTML;
 const RES=['total','pausa','neto','hora','fin','inicio','ruta','pt','h','proceso','fases','codigo','equipo','pivote','cuadrante','descarga','fin_llenado','motivos'];
 function slugify(n,used){let s=String(n).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_+|_+$/g,'').slice(0,30)||'fase';if(RES.includes(s))s+='_f';let t=s,k=2;while(used.has(t))t=s+'_'+k++;used.add(t);return t}
-function drawEd(){$('pef').innerHTML=ed.fases.map((x,i)=>`<div class="fr"><span class="fn">${i+1}</span><input type="text" maxlength="40" value="${esc(x[1])}" aria-label="Nombre de la fase ${i+1}"><label class="gp"><input type="checkbox"${x[2]?' checked':''}> GPS</label><button class="ghost" data-a="up" data-i="${i}" aria-label="Subir fase">↑</button><button class="ghost" data-a="dn" data-i="${i}" aria-label="Bajar fase">↓</button><button class="ghost" data-a="rm" data-i="${i}" aria-label="Quitar fase">✕</button></div>`).join('')}
-function readEd(){document.querySelectorAll('#pef .fr').forEach((row,i)=>{ed.fases[i][1]=row.querySelector('input[type=text]').value;ed.fases[i][2]=row.querySelector('input[type=checkbox]').checked?1:0})}
+function drawEd(){if(ed.tipo){$('pef').innerHTML=ed.mot.map((m,i)=>`<div class="fr"><span class="fn">${i+1}</span><input type="text" maxlength="30" value="${esc(m)}" aria-label="Motivo ${i+1}"${m===REUB&&!i?' readonly':''}>${m===REUB&&!i?'':`<button class="ghost" data-a="rm" data-i="${i}" aria-label="Quitar motivo">✕</button>`}</div>`).join('');return}
+  $('pef').innerHTML=ed.fases.map((x,i)=>`<div class="fr"><span class="fn">${i+1}</span><input type="text" maxlength="40" value="${esc(x[1])}" aria-label="Nombre de la fase ${i+1}"><label class="gp"><input type="checkbox"${x[2]?' checked':''}> GPS</label><button class="ghost" data-a="up" data-i="${i}" aria-label="Subir fase">↑</button><button class="ghost" data-a="dn" data-i="${i}" aria-label="Bajar fase">↓</button><button class="ghost" data-a="rm" data-i="${i}" aria-label="Quitar fase">✕</button></div>`).join('')}
+function readEd(){if(ed.tipo){ed.mot=[...document.querySelectorAll('#pef input[type=text]')].map(x=>x.value);return}document.querySelectorAll('#pef .fr').forEach((row,i)=>{ed.fases[i][1]=row.querySelector('input[type=text]').value;ed.fases[i][2]=row.querySelector('input[type=checkbox]').checked?1:0})}
 function openEd(mode){
   if(cur){msg('Termina o cancela el ciclo antes de cambiar de proceso.');return}
   const base=mode==='new'?{fases:[['','Fase 1',0],['','Fase 2',0]],piv:0}:PROC;
-  ed={mode,id:mode==='edit'?PROC.id:null,fases:base.fases.map(x=>[mode==='new'?'':x[0],x[1],x[2]?1:0]),delArm:false};
+  ed={mode,id:mode==='edit'?PROC.id:null,fases:base.fases.map(x=>[mode==='new'?'':x[0],x[1],x[2]?1:0]),delArm:false,tipo:mode!=='new'&&PROC.tipo||'',mot:mode!=='new'&&PROC.tipo?xMots(PROC):[]};
+  const X=!!ed.tipo;$('pepl').hidden=X;$('peadd').textContent=X?'+ Agregar motivo':'+ Agregar fase';$('pefh').innerHTML=X?'Motivos de tiempo muerto que aparecen al detenerse la máquina.':FH0;
   $('pet').textContent=mode==='edit'?'Editar proceso':mode==='dup'?'Duplicar proceso':'Nuevo proceso';
   $('pen').value=mode==='edit'?PROC.nombre:mode==='dup'?(PROC.nombre+' (copia)').slice(0,60):'';
-  $('pepiv').checked=!!base.piv;$('pedel').hidden=mode!=='edit'||PROC.id==='carros';$('pedel').textContent='Eliminar proceso';$('pemsg').textContent='';
+  $('pepiv').checked=!!base.piv;$('pedel').hidden=mode!=='edit'||PROC.id==='carros'||PROC.id===XDEF.id;$('pedel').textContent='Eliminar proceso';$('pemsg').textContent='';
   drawEd();$('pe').hidden=false;$('pen').focus();
 }
 function closeEd(){$('pe').hidden=true;ed=null}
@@ -380,19 +536,20 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('pe').hidden)clo
 $('pef').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;readEd();const i=+b.dataset.i,a=b.dataset.a,F=ed.fases;
   if(a==='up'&&i>0)[F[i-1],F[i]]=[F[i],F[i-1]];
   if(a==='dn'&&i<F.length-1)[F[i+1],F[i]]=[F[i],F[i+1]];
+  if(a==='rm'&&ed.tipo){ed.mot.splice(i,1);drawEd();return}
   if(a==='rm'){if(F.length<=1){$('pemsg').textContent='El proceso necesita al menos una fase.';return}F.splice(i,1)}
   drawEd()});
-$('peadd').addEventListener('click',()=>{readEd();if(ed.fases.length>=12){$('pemsg').textContent='Máximo 12 fases.';return}ed.fases.push(['','Fase '+(ed.fases.length+1),0]);drawEd();const ins=$('pef').querySelectorAll('input[type=text]');const l=ins[ins.length-1];l.focus();l.select()});
+$('peadd').addEventListener('click',()=>{readEd();if(ed.tipo){ed.mot.push('');drawEd();const l=[...$('pef').querySelectorAll('input')].pop();l.focus();return}if(ed.fases.length>=12){$('pemsg').textContent='Máximo 12 fases.';return}ed.fases.push(['','Fase '+(ed.fases.length+1),0]);drawEd();const ins=$('pef').querySelectorAll('input[type=text]');const l=ins[ins.length-1];l.focus();l.select()});
 $('pesave').addEventListener('click',()=>{
   readEd();const nombre=$('pen').value.trim().slice(0,60);
   if(!nombre){$('pemsg').textContent='Ponle un nombre al proceso.';$('pen').focus();return}
-  if(ed.fases.some(x=>!x[1].trim())){$('pemsg').textContent='Todas las fases necesitan nombre.';return}
+  if(!ed.tipo&&ed.fases.some(x=>!x[1].trim())){$('pemsg').textContent='Todas las fases necesitan nombre.';return}
   if(PROCS.some(p=>p.nombre.toLowerCase()===nombre.toLowerCase()&&p.id!==ed.id)){$('pemsg').textContent='Ya existe un proceso con ese nombre.';return}
   const used=new Set(ed.fases.map(x=>x[0]).filter(Boolean));const seen=new Set();
   const fases=ed.fases.map(x=>{const n=x[1].trim().slice(0,40);let f=x[0];if(f&&!seen.has(f)){seen.add(f)}else{f=slugify(n,used);seen.add(f)}return [f,n,x[2]?1:0]});
   const piv=$('pepiv').checked?1:0;let id=ed.id;
-  if(id){const p=PROCS.find(x=>x.id===id);p.nombre=nombre;p.fases=fases;p.piv=piv}
-  else{id=slugify(nombre,new Set(PROCS.map(p=>p.id))).replace(/_/g,'-');PROCS.push({id,nombre,fases,piv})}
+  if(id){const p=PROCS.find(x=>x.id===id);p.nombre=nombre;if(ed.tipo)p.motivos=xMots({motivos:ed.mot});else{p.fases=fases;p.piv=piv}}
+  else{id=slugify(nombre,new Set(PROCS.map(p=>p.id))).replace(/_/g,'-');PROCS.push(ed.tipo?{id,nombre,tipo:ed.tipo,piv:0,fases:PROC.fases,motivos:xMots({motivos:ed.mot})}:{id,nombre,fases,piv})}
   saveProcs();closeEd();setProc(id,true);renderHome();if(location.hash!=='#p-'+id)location.hash='p-'+id;else route();setTimeout(()=>msg('✓ Proceso "'+nombre+'" guardado.'),0);
 });
 $('pedel').addEventListener('click',()=>{
@@ -458,11 +615,12 @@ function avg2(a,f){const v=a.map(f).filter(x=>x!=null&&!isNaN(x));return v.lengt
 function recFases(r){if(Array.isArray(r.fases)&&r.fases.length)return r.fases;const p=PROCS.find(x=>x.id===(r.proceso||'carros'));return p?p.fases:DEF.fases}
 function hasRoute(r){return recFases(r).some(x=>x[2]&&r['ruta_'+x[0]])||!!(r.ruta_traslado||r.ruta_traslado_vacio)}
 function ensureProcs(list){let ch=false;for(const r of list){const id=r.proceso;if(!id||PROCS.some(p=>p.id===id))continue;
-  const np={id,nombre:String(r.proceso_nombre||id).slice(0,60),piv:0,fases:Array.isArray(r.fases)?r.fases.map(x=>[String(x[0]),String(x[1]).slice(0,40),x[2]?1:0]):[]};if(validProc(np)){PROCS.push(np);ch=true}}
+  const np={id,nombre:String(r.proceso_nombre||id).slice(0,60),piv:0,fases:Array.isArray(r.fases)?r.fases.map(x=>[String(x[0]),String(x[1]).slice(0,40),x[2]?1:0]):[]};if(r.tipo==='conteo'){np.tipo='conteo';np.motivos=[...XDEF.motivos]}if(validProc(np)){PROCS.push(np);ch=true}}
   if(ch){saveProcs();fillProcSel()}}
 function render(){
   ensureProcs(store.all());
   const all=store.all().filter(r=>(r.proceso||'carros')===PROC.id);
+  if(isX()){xRender(all);renderHome();return}
   $('empty').hidden=all.length>0;$('n').textContent=all.length;
   $('rows').innerHTML=all.map(r=>`<tr><td><b>${esc(r.codigo)}</b>${r._p?' <span class="pd">⏳ pendiente</span>':''}</td><td>${esc(localDate(r.inicio))}</td><td>${esc(r.equipo||'')}</td>`+(PROC.piv?`<td>${r.pivote!=null&&r.pivote!==''?esc('P'+r.pivote+(r.cuadrante?' · C'+r.cuadrante:'')):''}<small>${esc(r.pivote_origen==='gps'?'GPS':r.pivote_origen==='manual'?'manual':'')}</small></td>`:'')+
     PH.map(p=>`<td>${fmt(r[p.f+'_ms'])}<small>${esc(r['h_'+p.f]||'')}${r[p.f+'_pausa_ms']?' · ⏸ '+fmt(r[p.f+'_pausa_ms']):''}${r[p.f+'_km']!=null?` · ${(+r[p.f+'_km']).toFixed(2)} km · ${r[p.f+'_vel_kmh']??'—'} km/h`:''}</small></td>`).join('')+
@@ -532,6 +690,7 @@ $('mvimg').addEventListener('click',()=>{
   img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(svg));
 });
 $('rows').addEventListener('click',e=>{
+  const xv=e.target.closest('button[data-xv]');if(xv){xView(xv.dataset.xv);return}
   const mb=e.target.closest('button[data-map]');if(mb){openMap(mb.dataset.map);return}
   const b=e.target.closest('button[data-del]');if(!b)return;
   if(!b.classList.contains('sure')){b.classList.add('sure');b.textContent='¿Borrar?';setTimeout(()=>{if(b.isConnected){b.classList.remove('sure');b.textContent='Borrar'}},3000);return}
@@ -539,6 +698,7 @@ $('rows').addEventListener('click',e=>{
 });
 
 function toCSV(){
+  if(isX())return xCSV();
   const gpf=PH.filter(p=>p.g).map(p=>p.f),fs=PH.map(p=>p.f+':'+p.n.replace(/[:|,;"]/g,' ')+':'+(p.g?1:0)).join('|');
   const cols=[['codigo',r=>r.codigo],['fecha',r=>localDate(r.inicio)],['proceso',()=>PROC.id],['proceso_nombre',()=>PROC.nombre],['fases',()=>fs],['equipo',r=>r.equipo]];
   if(PROC.piv)cols.push(['pivote',r=>r.pivote??''],['cuadrante',r=>r.cuadrante??''],['pivote_origen',r=>r.pivote_origen??'']);
@@ -572,6 +732,15 @@ const store={
     el.textContent=nuevos?`⚠ ${nuevos} ciclo(s) sin exportar${last?' desde el '+localDate(last):''}. Exporta el CSV para tener respaldo.`:(last?'✓ Todo exportado ('+localDate(last)+')':'')}
 };
 function markExported(){try{localStorage.setItem(BK,String(Date.now()))}catch(e){}store.after()}
+$('xpcsv').addEventListener('click',async()=>{
+  if(!xRows().some(r=>(r.paradas||[]).length)){msg('No hay paradas para exportar.');return}
+  const name=csvName().replace('tiempos_','paradas_'),blob=new Blob(['﻿'+xParCSV()],{type:'text/csv'});
+  try{const f=new File([blob],name,{type:'text/csv'});
+    if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:name});msg('CSV de paradas compartido.');return}
+  }catch(e){if(e&&e.name==='AbortError'){msg('Exportación cancelada.');return}}
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),5000);msg('CSV descargado: '+name);
+});
 $('csv').addEventListener('click',async()=>{
   if(!recs.some(r=>(r.proceso||'carros')===PROC.id)){msg('No hay ciclos de este proceso para exportar.');return}
   const name=csvName(),blob=new Blob(['﻿'+toCSV()],{type:'text/csv'});
@@ -583,7 +752,7 @@ $('csv').addEventListener('click',async()=>{
 });
 
 
-if(cur){gpsStart();wakeOn()}
+if(cur){if(!cur.ev)gpsStart();wakeOn()}
 ready=true;
 paint();clock();setInterval(()=>{paint();clock()},100);render();
 window.addEventListener('hashchange',route);

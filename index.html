@@ -116,7 +116,7 @@ select{font:inherit;font-size:16px;min-height:44px;border-radius:12px;border:1px
 #xchb{display:flex;flex-wrap:wrap;gap:8px}#xchb button{background:transparent;color:var(--c4);border:1px solid var(--c4);font-weight:600;padding:0 14px}
 #xchb button.on{background:var(--c4);color:var(--bg)}#xchb button.x{color:var(--mut);border:1px dashed var(--mut);font-weight:400}
 #xtools button{flex:1 1 auto}.xmsg{min-height:22px;color:var(--c1);font-size:14px;margin-top:8px}
-#xmx{flex:none}.xd select{padding:4px 6px;font-size:14px;min-width:112px}.xd td,.xd th{padding:6px;font-size:14px}.xd h4{margin:18px 0 4px;font-size:16px}.xd p{margin:4px 0;font-size:14px;color:var(--mut)}.xd select{min-height:40px;width:100%}
+#xmx,#lex{flex:none}.xsel select,.xsel input{flex:1 1 140px}.xd select{padding:4px 6px;font-size:14px;min-width:112px}.xd td,.xd th{padding:6px;font-size:14px}.xd h4{margin:18px 0 4px;font-size:16px}.xd p{margin:4px 0;font-size:14px;color:var(--mut)}.xd select{min-height:40px;width:100%}
 [hidden]{display:none!important}
 #msg{min-height:22px;color:var(--c1);font-size:14px;margin-top:8px}
 </style>
@@ -132,7 +132,8 @@ select{font:inherit;font-size:16px;min-height:44px;border-radius:12px;border:1px
 <button class="xgo" id="xgo">▶ Iniciar muestra</button>
 <div class="x2" id="x2" hidden><button id="xcu">CUCHARADA</button><button id="xtm">TIEMPO MUERTO</button></div>
 <div class="chips" id="xch" hidden><p id="xchp"></p><div id="xchb"></div><div class="row2" id="xadd" hidden><input id="xnew" maxlength="30" placeholder="Nuevo motivo" aria-label="Nuevo motivo" autocomplete="off"><button class="save" id="xok">Agregar</button></div></div>
-<div class="row2"><input id="xeq" maxlength="80" placeholder="Excavadora / operador (opcional)" aria-label="Excavadora u operador" autocomplete="off"></div>
+<div class="row2 xsel"><select id="l-maq" aria-label="Máquina"></select><select id="l-ope" aria-label="Operador"></select><select id="l-tra" aria-label="Tipo de trabajo"></select><select id="l-lug" aria-label="Lugar"></select><input id="xhi" inputmode="decimal" maxlength="12" placeholder="Horómetro inicial" aria-label="Horómetro inicial" autocomplete="off"><input id="xhf" inputmode="decimal" maxlength="12" placeholder="Horómetro final" aria-label="Horómetro final" autocomplete="off"></div>
+<div class="pvst"><button class="lk" id="lcar" type="button">Cargar listas desde un archivo</button><input type="file" id="lcaf" accept=".json,application/json,text/plain" hidden></div>
 <div class="row2" id="xtools" hidden><button class="ghost" id="xundo">↶ Deshacer</button><button class="ghost" id="xfin">■ Terminar y guardar</button><button class="ghost" id="xcan">Cancelar</button></div>
 <div class="xmsg" id="xmsg" role="status"></div>
 </div>
@@ -219,6 +220,14 @@ footer{color:var(--mut);font-size:13px;padding:28px 0 40px}
 <div class="mvh"><h3 id="xmt">Muestra</h3><button class="ghost" id="xmx">Cerrar</button></div>
 <div class="xd" id="xmb"></div>
 </div></div>
+<div class="mv" id="lm" hidden><div class="mvb" role="dialog" aria-modal="true" aria-labelledby="let">
+<div class="mvh"><h3 id="let">Lista</h3><button class="ghost" id="lex">Cerrar</button></div>
+<p class="fh">Agrega, corrige o quita opciones. Los registros guardados conservan el nombre que tenían.</p>
+<div id="lef"></div>
+<button class="ghost" id="leadd">+ Agregar opción</button>
+<div class="row2"><button class="save" id="lesave">Guardar lista</button></div>
+<p class="fh" id="lemsg" role="status"></p>
+</div></div>
 <div class="mv" id="pe" hidden><div class="mvb" role="dialog" aria-modal="true" aria-labelledby="pet">
 <div class="mvh"><h3 id="pet">Proceso</h3><button class="ghost" id="pex">Cerrar</button></div>
 <label class="fl">Nombre del proceso<input id="pen" maxlength="60" placeholder="Ej. Fertilización" autocomplete="off"></label>
@@ -274,7 +283,7 @@ function route(){
 function buildUI(){
   const X=isX();$('nt').hidden=X;$('xt').hidden=!X;$('xpcsv').hidden=!X;
   if(X){$('phs').innerHTML='';$('sum').innerHTML='';$('th').innerHTML='<th>Código</th><th>Fecha</th><th>Equipo</th><th>Cucharadas</th><th>Ciclo neto prom.</th><th>Tiempo muerto</th><th>Efectividad</th><th>Duración</th><th></th>';
-    $('pvwrap').hidden=true;$('pname').textContent=PROC.nombre;$('flow').textContent='Toca CUCHARADA cada vez que bote la tierra y TIEMPO MUERTO cuando se detenga.';$('xeq').value=cur&&cur.eq||'';return}
+    $('pvwrap').hidden=true;$('pname').textContent=PROC.nombre;$('flow').textContent='Toca CUCHARADA cada vez que bote la tierra y TIEMPO MUERTO cuando se detenga.';lFill();return}
   $('empty').textContent='Aún no hay ciclos guardados.';
   $('phs').innerHTML=PH.map((p,i)=>`<div class="ph k${i%5}" id="ph${i}"><small>${esc(p.n)}</small><strong id="t${i}">—</strong><em id="h${i}"></em></div>`).join('');
   $('sum').innerHTML=PH.map((p,i)=>`<div class="k${i%5}"><small>Prom. ${esc(p.n.toLowerCase())}</small><strong id="a${i}">—</strong></div>`).join('')+'<div style="color:#fff"><small>Prom. ciclo neto · <span id="n">0</span></small><strong id="at">—</strong></div><div class="pz2"><small>Prom. pausas</small><strong id="ap">—</strong></div>'+GP.map(i=>`<div class="k${i%5}"><small>Vel. prom. ${esc(PH[i].n.toLowerCase())}</small><strong id="v${i}">—</strong></div>`).join('');
@@ -286,6 +295,52 @@ function setProc(id,full){
   try{localStorage.setItem(PSK,PROC.id)}catch(e){}
   buildUI();if(full){paint();render()}
 }
+/* ---- Listas de la muestra (máquina, operador, tipo de trabajo, lugar) ----
+   Cada opción tiene un código interno (id) que no cambia. El registro guarda el código y el nombre de ese momento,
+   así que editar o quitar una opción no toca los registros guardados. */
+const LK='tiempos-listas',LN={maq:'Máquina',ope:'Operador',tra:'Tipo de trabajo',lug:'Lugar'},LC={maq:'maquina',ope:'operador',tra:'tipo_trabajo',lug:'lugar'};
+const LINI={tra:[['tra-dren','Abrir dren o zanja'],['tra-mover','Mover material'],['tra-cargar','Cargar volquetes']]};
+function lNom(s){return String(s??'').replace(/[;|,:"<>\r\n\t]+/g,' ').replace(/\s+/g,' ').trim().slice(0,38)}
+function lNorm(a){const ids=new Set();return (Array.isArray(a)?a:[]).map(x=>Array.isArray(x)?{id:x[0],n:lNom(x[1])}:{id:x&&x.id,n:lNom(x&&x.n)}).filter(x=>typeof x.id==='string'&&/^[\w-]{1,40}$/.test(x.id)&&x.n&&!ids.has(x.id)&&ids.add(x.id))}
+let XL={};{let g=null;try{g=JSON.parse(localStorage.getItem(LK)||'null')}catch(e){}for(const k in LN)XL[k]=lNorm(g&&g[k]||LINI[k])}
+function lSave(){try{localStorage.setItem(LK,JSON.stringify(XL));return true}catch(e){return false}}
+let preSel={};const xSel=()=>cur?cur.sel||(cur.sel={}):preSel;
+function lFill(){const s=xSel();for(const k in LN){const v=s[k],o=XL[k],f=v&&!o.some(x=>x.id===v.id)?[v]:[];
+    $('l-'+k).innerHTML=`<option value="">${LN[k]} —</option>`+[...o,...f].map(x=>`<option value="${esc(x.id)}">${esc(x.n)}</option>`).join('')+'<option value="*">✎ Agregar o editar…</option>';$('l-'+k).value=v?v.id:''}
+  $('xhi').value=s.hi||'';$('xhf').value=s.hf||''}
+function lNum(v){v=String(v??'').trim().replace(',','.');return /^\d{1,7}(\.\d+)?$/.test(v)?+v:null}
+function lRec(s){const o={};for(const k in LN)if(s[k]){const x=XL[k].find(y=>y.id===s[k].id)||s[k];o[LC[k]]=x.n;o[LC[k]+'_id']=x.id}
+  const a=lNum(s.hi),b=lNum(s.hf);if(a!=null)o.horometro_ini=a;if(b!=null)o.horometro_fin=b;return o}
+function lImp(r,val){const o={};for(const k in LN){const c=LC[k],n=lNom(val(r,c)),i=val(r,c+'_id');if(n){o[c]=n;if(/^[\w-]{1,40}$/.test(i))o[c+'_id']=i}}
+  for(const c of ['horometro_ini','horometro_fin']){const v=lNum(val(r,c));if(v!=null)o[c]=v}return o}
+const LCOL=[...Object.values(LC).flatMap(c=>[c,c+'_id']),'horometro_ini','horometro_fin'];
+function lTxt(r){return [r.tipo_trabajo,r.lugar].filter(Boolean).join(' · ')}
+for(const k in LN)$('l-'+k).addEventListener('change',e=>{const v=e.target.value,s=xSel();if(v==='*'){lFill();lOpen(k);return}
+  const x=XL[k].find(y=>y.id===v);if(x)s[k]={...x};else if(!v)delete s[k];if(cur)saveCur()});
+for(const [i,k] of [['xhi','hi'],['xhf','hf']])$(i).addEventListener('input',e=>{xSel()[k]=e.target.value.slice(0,12);if(cur)saveCur()});
+let le=null;
+function lDraw(){$('lef').innerHTML=le.rows.map((x,i)=>`<div class="fr"><span class="fn">${i+1}</span><input type="text" maxlength="38" value="${esc(x.n)}" aria-label="Nombre ${i+1}"><button class="ghost" data-i="${i}" aria-label="Quitar opción ${i+1}">✕</button></div>`).join('')||'<p class="fh">La lista está vacía.</p>'}
+function lRead(){[...$('lef').querySelectorAll('input')].forEach((x,i)=>{le.rows[i].n=x.value})}
+function lOpen(k){le={k,rows:XL[k].map(x=>({...x}))};if(!le.rows.length)le.rows.push({id:'',n:''});$('let').textContent='Lista: '+LN[k];$('lemsg').textContent='';lDraw();$('lm').hidden=false}
+function lClose(){$('lm').hidden=true;le=null}
+$('lex').addEventListener('click',lClose);$('lm').addEventListener('click',e=>{if(e.target===$('lm'))lClose()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('lm').hidden)lClose()});
+$('lef').addEventListener('click',e=>{const b=e.target.closest('button[data-i]');if(!b)return;lRead();le.rows.splice(+b.dataset.i,1);lDraw()});
+$('leadd').addEventListener('click',()=>{lRead();le.rows.push({id:'',n:''});lDraw();[...$('lef').querySelectorAll('input')].pop().focus()});
+$('lesave').addEventListener('click',()=>{lRead();const k=le.k,out=[],seen=new Set(),nue=[];
+  for(const x of le.rows){const n=lNom(x.n);if(!n){if(x.id){$('lemsg').textContent='Hay una opción sin nombre: escríbelo o quítala con ✕.';return}continue}
+    if(seen.has(n.toLowerCase())){$('lemsg').textContent='"'+n+'" está repetido.';return}seen.add(n.toLowerCase());
+    const y={id:x.id||k+'-'+Date.now().toString(36)+Math.random().toString(36).slice(2,7),n};if(!x.id)nue.push(y);out.push(y)}
+  const old=XL[k];XL[k]=out;if(!lSave()){XL[k]=old;$('lemsg').textContent='No se pudo guardar en el celular.';return}
+  const s=xSel(),a=s[k]&&out.find(x=>x.id===s[k].id);if(a)s[k]={...a};else if(!cur)delete s[k];if(nue.length===1&&!s[k])s[k]={...nue[0]};if(cur)saveCur();
+  lClose();lFill();msg('✓ Lista guardada. Los registros anteriores no cambian.')});
+$('lcar').addEventListener('click',()=>$('lcaf').click());
+$('lcaf').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{const g=JSON.parse(await f.text()).listas;if(!g||typeof g!=='object'){msg('El archivo no es una lista válida.');return}
+    let n=0;const old=XL,nw={};for(const k in LN){nw[k]=[...XL[k]];for(const x of lNorm(g[k]))if(!nw[k].some(y=>y.id===x.id||y.n.toLowerCase()===x.n.toLowerCase())){nw[k].push(x);n++}}
+    XL=nw;if(!lSave()){XL=old;msg('No se pudo guardar en el celular.');return}lFill();msg(n?`✓ Se agregaron ${n} opciones. Quedan solo en este dispositivo.`:'Esas opciones ya estaban en tus listas.')}
+  catch(x){msg('No se pudo leer el archivo de listas.')}});
+
 let _ps=null;try{_ps=localStorage.getItem(PSK)}catch(e){}
 setProc((cur&&cur.proc)||_ps||'carros',false);
 
@@ -335,7 +390,7 @@ function xPaint(){
     else $('xadd').hidden=true}
 }
 function xTouch(){try{navigator.vibrate&&navigator.vibrate(40)}catch(e){}xDisarm();saveCur();paint()}
-$('xgo').addEventListener('click',()=>{if(cur)return;const now=Date.now();cur={v:2,proc:PROC.id,code:makeCode(new Date(now)),marks:[now],pauses:[],ev:[],eq:$('xeq').value};msg('');wakeOn();xTouch()});
+$('xgo').addEventListener('click',()=>{if(cur)return;const now=Date.now();cur={v:2,proc:PROC.id,code:makeCode(new Date(now)),marks:[now],pauses:[],ev:[],sel:{...preSel}};msg('');wakeOn();xTouch()});
 $('xcu').addEventListener('click',()=>{if(!cur)return;const now=Date.now(),e=cur.ev[cur.ev.length-1],l=e?e[0]:cur.marks[0];
   if((!e||e[1]==='c')&&now-l<1000){msg('Toque doble ignorado.');return}
   if(xOpen()){cur.ev.push([now,'r',1]);msg('Se cerró el tiempo muerto con este toque. Ese ciclo queda marcado para revisar.')}else msg('');
@@ -350,7 +405,6 @@ function xAddMot(){if(!cur)return;const m=xClean($('xnew').value);if(!m){$('xnew
 $('xchb').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!cur)return;
   if(b.dataset.xadd){$('xadd').hidden=false;$('xnew').focus();return}$('xadd').hidden=true;xSetMot(b.dataset.x)});
 $('xok').addEventListener('click',xAddMot);$('xnew').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();xAddMot()}});
-$('xeq').addEventListener('input',()=>{if(cur&&cur.ev){cur.eq=$('xeq').value;saveCur()}});
 $('xundo').addEventListener('click',()=>{if(!cur||!cur.ev.length)return;const e=cur.ev.pop(),l=cur.ev[cur.ev.length-1];
   if(e[1]==='c'&&l&&l[1]==='r'&&l[2]&&l[0]===e[0])cur.ev.pop();
   msg('Deshecho: '+({c:'cucharada',p:'inicio de tiempo muerto',r:'vuelta al trabajo'})[e[1]]+' de las '+hhmmss(e[0])+'.');xTouch()});
@@ -358,17 +412,17 @@ $('xfin').addEventListener('click',()=>{if(!cur)return;
   if(!xArm||xArm.k!=='fin'){xDisarm();xArm={k:'fin',t:Date.now(),to:setTimeout(xDisarm,4000)};$('xfin').textContent='¿Terminar? Toca otra vez';return}
   const end=xArm.t,s=xSplit(cur.ev,end),t0=cur.marks[0];xDisarm();
   if(!s.toques.length&&!s.paradas.length){msg('Aún no hay toques: marca una cucharada o cancela la muestra.');return}
-  const rec=xMake({codigo:cur.code,equipo:xClean($('xeq').value||cur.eq).slice(0,80),inicio:t0,fin:end,...s},PROC);
-  if(store.add(rec)){cur=null;saveCur();wakeOff()}paint();render()});
+  const L=lRec(cur.sel||{}),rec=xMake({codigo:cur.code,equipo:[L.maquina,L.operador].filter(Boolean).join(' / ')||xClean(cur.eq),...L,inicio:t0,fin:end,...s},PROC);
+  if(store.add(rec)){preSel={...cur.sel};delete preSel.hi;delete preSel.hf;cur=null;saveCur();wakeOff();lFill();if(L.horometro_fin<L.horometro_ini)msg('✓ '+rec.codigo+' guardado. Ojo: el horómetro final es menor que el inicial.')}paint();render()});
 $('xcan').addEventListener('click',()=>{if(!cur)return;
   if(!xArm||xArm.k!=='can'){xDisarm();xArm={k:'can',to:setTimeout(xDisarm,3000)};$('xcan').textContent='¿Borrar? Toca otra vez';return}
-  xDisarm();msg('Muestra '+cur.code+' cancelada (no se guardó).');cur=null;saveCur();wakeOff();paint()});
+  xDisarm();msg('Muestra '+cur.code+' cancelada (no se guardó).');preSel={...cur.sel};cur=null;saveCur();wakeOff();lFill();paint()});
 function xMake(b,p){const c=xCalc(b.inicio,b.fin,b.toques,b.paradas),r2=v=>v==null?null:+v.toFixed(2);
   return {...b,tipo:'conteo',proceso:p.id,proceso_nombre:p.nombre,fases:p.fases,hora_inicio:hhmmss(b.inicio),hora_fin:hhmmss(b.fin),
     total_ms:c.total,pausa_ms:c.muerto,neto_ms:c.trabajo,cucharadas:c.n,cuch_min:r2(c.pm),efectividad:r2(c.ef),efectividad_reub_aparte:r2(c.ef2)}}
 function xRender(all){
   $('empty').hidden=all.length>0;$('empty').textContent='Aún no hay muestras guardadas.';
-  $('rows').innerHTML=all.map(r=>{const c=xRec(r);return `<tr><td><b>${esc(r.codigo)}</b>${r._p?' <span class="pd">⏳ pendiente</span>':''}</td><td>${esc(localDate(r.inicio))}</td><td>${esc(r.equipo||'')}</td><td>${c.n}<small>${n1(c.pm,2)} por minuto</small></td><td>${fmt(c.prom)}</td><td><span class="pz2">${fmt(c.muerto)}</span></td><td><b>${pct(c.ef)}</b></td><td>${fmt(c.total)}</td><td><button class="mapbtn" data-xv="${esc(r.codigo)}">Ver</button> <button data-del="${esc(r.codigo)}">Borrar</button></td></tr>`}).join('');
+  $('rows').innerHTML=all.map(r=>{const c=xRec(r);return `<tr><td><b>${esc(r.codigo)}</b>${r._p?' <span class="pd">⏳ pendiente</span>':''}</td><td>${esc(localDate(r.inicio))}</td><td>${esc(r.equipo||'')}${lTxt(r)?`<small>${esc(lTxt(r))}</small>`:''}</td><td>${c.n}<small>${n1(c.pm,2)} por minuto</small></td><td>${fmt(c.prom)}</td><td><span class="pz2">${fmt(c.muerto)}</span></td><td><b>${pct(c.ef)}</b></td><td>${fmt(c.total)}</td><td><button class="mapbtn" data-xv="${esc(r.codigo)}">Ver</button> <button data-del="${esc(r.codigo)}">Borrar</button></td></tr>`}).join('');
   const cs=all.map(xRec),T=cs.reduce((s,c)=>s+c.total,0),M=cs.reduce((s,c)=>s+c.muerto,0),N=cs.reduce((s,c)=>s+c.n,0),R=cs.reduce((s,c)=>s+c.reub,0);
   const ne=cs.flatMap(c=>c.cyc.filter(x=>!x.rev).map(x=>x.neto));
   const t=[['Muestras',all.length],['Cucharadas por minuto',T?n1(N/(T/60000),2):'—'],['Prom. ciclo neto',ne.length?fmt(ne.reduce((a,b)=>a+b,0)/ne.length):'—'],['Efectividad',T?pct((T-M)/T*100):'—'],['Efectividad si la reubicación no es tiempo muerto',T?pct((T-M+R)/T*100):'—']];
@@ -379,7 +433,8 @@ function xView(id){const r=store.all().find(x=>x.codigo===id);if(!r)return;xId=i
   $('xmt').textContent='Muestra '+r.codigo+' · '+localDate(r.inicio);
   const by={};P.forEach(p=>{const m=p.motivo||'Sin motivo';by[m]=by[m]||{n:0,t:0};by[m].n++;by[m].t+=p.fin-p.ini});
   const ms=xMots(PROC),sel=(p,i)=>`<select data-xp="${i}" aria-label="Motivo de la parada ${i+1}">${['',...new Set([...ms,p.motivo||''].filter(Boolean))].map(m=>`<option value="${esc(m)}"${m===(p.motivo||'')?' selected':''}>${esc(m||'Sin motivo')}</option>`).join('')}</select>`;
-  $('xmb').innerHTML=`<p>${c.n} cucharadas en ${fmt(c.total)}: ${n1(c.pm,2)} por minuto (${n1(c.pmt,2)} contando solo el tiempo trabajado).</p>
+  $('xmb').innerHTML=`<p>${esc([r.equipo,lTxt(r),r.horometro_ini!=null||r.horometro_fin!=null?`Horómetro ${r.horometro_ini??'—'} a ${r.horometro_fin??'—'}`:''].filter(Boolean).join(' · '))}</p>
+<p>${c.n} cucharadas en ${fmt(c.total)}: ${n1(c.pm,2)} por minuto (${n1(c.pmt,2)} contando solo el tiempo trabajado).</p>
 <p>Efectividad ${pct(c.ef)}. Si la reubicación no cuenta como tiempo muerto: ${pct(c.ef2)}.</p>
 <p>Ciclo neto: promedio ${fmt(c.prom)}, desviación ${fmt(c.sd)}, mínimo ${fmt(c.min)}, máximo ${fmt(c.max)}.</p>
 ${P.length?`<h4>Tiempo muerto por motivo</h4><table><tr><th>Motivo</th><th>Veces</th><th>Tiempo</th><th>% de la muestra</th></tr>${Object.entries(by).sort((a,b)=>b[1].t-a[1].t).map(([m,v])=>`<tr><td>${esc(m)}</td><td>${v.n}</td><td>${fmt(v.t)}</td><td>${pct(v.t/c.total*100)}</td></tr>`).join('')}</table>
@@ -396,13 +451,13 @@ const xq=v=>{v=String(v??'');return /[",;\n]/.test(v)?'"'+v.replace(/"/g,'""')+'
 function xRows(){return store.all().filter(r=>r.proceso===PROC.id).sort((x,y)=>x.inicio-y.inicio)}
 function xDia(t){return localDate(t).slice(0,10)}
 function xCSV(){
-  const H=['codigo','fecha','proceso','proceso_nombre','equipo','n','hora_inicio','hora_fin','ciclo_total_s','tiempo_muerto_s','ciclo_neto_s','motivos','paradas','estado','inicio_ms','fin_ms','muestra_inicio_ms','muestra_fin_ms','paradas_ms'],out=[H.join(',')];
+  const H=['codigo','fecha','proceso','proceso_nombre','equipo','n','hora_inicio','hora_fin','ciclo_total_s','tiempo_muerto_s','ciclo_neto_s','motivos','paradas','estado','inicio_ms','fin_ms','muestra_inicio_ms','muestra_fin_ms','paradas_ms',...LCOL],out=[H.join(',')];
   for(const r of xRows()){const c=xRec(r),L=c.cola?[...c.cyc,c.cola]:c.cyc;
     L.forEach((x,i)=>{const own=(r.paradas||[]).filter(p=>p.ini>=x.ini&&(p.ini<x.fin||i===L.length-1));
-      out.push([r.codigo,xDia(x.ini),PROC.id,PROC.nombre,r.equipo,x.n??'',hhmmss(x.ini),hhmmss(x.fin),sec(x.total),sec(x.muerto),sec(x.neto),[...new Set(x.st.map(p=>p.motivo||'Sin motivo'))].join(' + '),x.st.map(p=>`${p.motivo||'Sin motivo'} ${hhmmss(p.ini)}-${hhmmss(p.fin)}`).join(' + '),x.n==null?'incompleto':x.rev?'revisar':'ok',x.ini,x.fin,r.inicio,r.fin,own.map(p=>[p.ini,p.fin,p.revisar?1:0,p.motivo||''].join(':')).join('|')].map(xq).join(','))})}
+      out.push([r.codigo,xDia(x.ini),PROC.id,PROC.nombre,r.equipo,x.n??'',hhmmss(x.ini),hhmmss(x.fin),sec(x.total),sec(x.muerto),sec(x.neto),[...new Set(x.st.map(p=>p.motivo||'Sin motivo'))].join(' + '),x.st.map(p=>`${p.motivo||'Sin motivo'} ${hhmmss(p.ini)}-${hhmmss(p.fin)}`).join(' + '),x.n==null?'incompleto':x.rev?'revisar':'ok',x.ini,x.fin,r.inicio,r.fin,own.map(p=>[p.ini,p.fin,p.revisar?1:0,p.motivo||''].join(':')).join('|'),...LCOL.map(k=>r[k])].map(xq).join(','))})}
   return out.join('\n')}
-function xParCSV(){const out=['codigo,fecha,equipo,parada,hora_inicio,hora_fin,duracion_s,motivo,muestra_total_s'];
-  for(const r of xRows())(r.paradas||[]).forEach((p,i)=>out.push([r.codigo,xDia(p.ini),r.equipo,i+1,hhmmss(p.ini),hhmmss(p.fin),sec(p.fin-p.ini),p.motivo||'Sin motivo',sec(r.fin-r.inicio)].map(xq).join(',')));return out.join('\n')}
+function xParCSV(){const out=['codigo,fecha,equipo,parada,hora_inicio,hora_fin,duracion_s,motivo,muestra_total_s,'+LCOL];
+  for(const r of xRows())(r.paradas||[]).forEach((p,i)=>out.push([r.codigo,xDia(p.ini),r.equipo,i+1,hhmmss(p.ini),hhmmss(p.fin),sec(p.fin-p.ini),p.motivo||'Sin motivo',sec(r.fin-r.inicio),...LCOL.map(k=>r[k])].map(xq).join(',')));return out.join('\n')}
 
 const MOT=['Comida','Baño','Falla mecánica','Esperando orden','Otro'];
 $('chipb').innerHTML=MOT.map(m=>`<button data-m="${m}">${m}</button>`).join('')+'<button class="x" data-m="">Cancelar</button>';

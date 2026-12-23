@@ -317,8 +317,9 @@ function lImp(r,val){const o={};for(const k in LN){const c=LC[k],n=lNom(val(r,c)
   for(const c of ['horometro_ini','horometro_fin']){const v=lNum(val(r,c));if(v!=null)o[c]=v}
   const pv=lNum(val(r,'pivote')),cq=lNum(val(r,'cuadrante')),po=val(r,'pivote_origen'),g=c=>{const v=val(r,c);return /^-?\d{1,3}(\.\d+)?$/.test(v)?+v:null},la=g('ubic_lat'),lo=g('ubic_lon'),ac=lNum(val(r,'ubic_precision_m'));
   if(pv>=1&&pv<=200)o.pivote=Math.round(pv);if([10,20,30,40].includes(cq))o.cuadrante=cq;if(po==='gps'||po==='manual')o.pivote_origen=po;
-  if(la!=null&&lo!=null&&Math.abs(la)<=90&&Math.abs(lo)<=180){o.ubic_lat=la;o.ubic_lon=lo;if(ac!=null)o.ubic_precision_m=ac}return o}
-const LCOL=[...Object.values(LC).flatMap(c=>[c,c+'_id']),'horometro_ini','horometro_fin','pivote','cuadrante','pivote_origen','ubic_lat','ubic_lon','ubic_precision_m'];
+  if(la!=null&&lo!=null&&Math.abs(la)<=90&&Math.abs(lo)<=180){o.ubic_lat=la;o.ubic_lon=lo;if(ac!=null)o.ubic_precision_m=ac}
+  const pc=lNum(val(r,'pivote_cercano')),pd=lNum(val(r,'pivote_dist_m'));if(pc>=1&&pd!=null){o.pivote_cercano=pc;o.pivote_dist_m=pd}return xDist(o)}
+const LCOL=[...Object.values(LC).flatMap(c=>[c,c+'_id']),'horometro_ini','horometro_fin','pivote','cuadrante','pivote_origen','ubic_lat','ubic_lon','ubic_precision_m','pivote_cercano','pivote_dist_m'];
 /* Ubicación de la muestra: la mejor lectura del GPS del celular en los primeros 5 minutos; luego se apaga. cur.loc=[lat,lon,precisión] */
 const XUB=300000;
 function xBusca(){return !!cur&&!!cur.ev&&!(cur.loc&&!cur.lr&&cur.loc[2]<=10)&&Date.now()-(cur.lt||cur.marks[0])<XUB}
@@ -327,13 +328,16 @@ function xPos(la,lo,acc){if(acc>100||!xBusca())return;
     if(!cur.piv||cur.piv.src!=='manual'){const l=locate(la,lo);cur.piv=l&&l.dentro?{n:l.n,q:l.q,src:'gps'}:null}saveCur()}
   if(!xBusca())gpsStop()}
 function xUbRec(c){const o={},v=c.piv;if(v&&(v.n||v.q)){if(v.n)o.pivote=v.n;if(v.q)o.cuadrante=v.q;o.pivote_origen=v.src}
-  if(c.loc){o.ubic_lat=c.loc[0];o.ubic_lon=c.loc[1];o.ubic_precision_m=c.loc[2]}return o}
+  if(c.loc){o.ubic_lat=c.loc[0];o.ubic_lon=c.loc[1];o.ubic_precision_m=c.loc[2]}return xDist(o)}
+/* Pivote más cercano y metros desde el punto hasta su centro; si faltaba el pivote y el punto cae dentro, lo completa. */
+function xDist(o){if(o.ubic_lat==null||o.pivote_dist_m!=null)return o;const l=locate(o.ubic_lat,o.ubic_lon);if(!l)return o;
+  o.pivote_cercano=l.n;o.pivote_dist_m=l.d;if(!o.pivote&&!o.cuadrante&&l.dentro){o.pivote=l.n;o.cuadrante=l.q;o.pivote_origen='gps'}return o}
 function xUbPaint(){if(gps.watch!=null&&!xBusca())gpsStop();
   if(document.activeElement!==$('pv')&&document.activeElement!==$('cu'))showPiv();
   const on=gps.watch!=null,L=cur&&cur.loc;$('xub').hidden=!cur||on;$('xub').textContent=L?'Volver a tomarla':'Tomar ubicación';
   $('xubt').textContent=!cur?'La ubicación se toma sola al iniciar: párate cerca de la máquina.':L&&!cur.lr?`📍 Ubicación tomada (±${L[2]} m)`+(on?', afinando…':''):gps.err||(on?'Buscando ubicación…':'Sin ubicación.')}
 $('xub').addEventListener('click',()=>{if(!cur)return;cur.lt=Date.now();cur.lr=1;gps.err='';saveCur();gpsStart();paint()});
-function pvTxt(r){return [r.pivote?'Pivote '+(+r.pivote):'',r.cuadrante?'cuadrante '+(+r.cuadrante):''].filter(Boolean).join(', ')}
+function pvTxt(r){return [r.pivote?'Pivote '+(+r.pivote):'',r.cuadrante?'cuadrante '+(+r.cuadrante):'',r.pivote_dist_m==null?'':+r.pivote===+r.pivote_cercano?'a '+(+r.pivote_dist_m)+' m del centro':'el más cercano por GPS es el '+(+r.pivote_cercano)+', a '+(+r.pivote_dist_m)+' m de su centro'].filter(Boolean).join(', ')}
 function lTxt(r){return [r.tipo_trabajo,r.lugar,pvTxt(r)].filter(Boolean).join(' · ')}
 for(const k in LN)$('l-'+k).addEventListener('change',e=>{const v=e.target.value,s=xSel();if(v==='*'){lFill();lOpen(k);return}
   const x=XL[k].find(y=>y.id===v);if(x)s[k]={...x};else if(!v)delete s[k];if(cur)saveCur()});
